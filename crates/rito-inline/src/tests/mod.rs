@@ -26,7 +26,6 @@ mod envelopes_and_ruby;
 mod fonts;
 mod line_decisions;
 mod line_items;
-mod nowrap;
 mod parley_breaker;
 mod punctuation_and_contract;
 

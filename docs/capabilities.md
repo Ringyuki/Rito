@@ -59,8 +59,6 @@ projected into typed tables the layout crates read:
   tailoring, CJK punctuation compression (`text-spacing-trim`), greedy
   breaking, justification, letter and word spacing, `text-indent`,
   `white-space` preservation
-- text that asks not to wrap (`nowrap`, `pre`) stays on one line while the
-  line can hold it, and wraps where it would run off the page
 - inline boxes with backgrounds, padding, borders and margins; `super`
   and `sub` baseline shifts
 - inline-block atoms

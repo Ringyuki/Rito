@@ -11,11 +11,6 @@
 - A locator whose anchor the chapter does not have goes to the chapter's
   start instead of failing.
 
-### Text that asks not to wrap stays on the page
-
-`white-space: nowrap` text a line cannot hold wraps; it used to run off the
-page, where nothing could bring it into view.
-
 ### Releasing pages of a closing session
 
 `releaseArtifact` on a session that is closing does nothing: the session lets
