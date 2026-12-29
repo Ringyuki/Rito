@@ -180,4 +180,44 @@ void main() {
       await session.dispose();
     },
   );
+
+  testWidgets('the view hears of the whole book before a page of the chapter '
+      'it still paints is released', (tester) async {
+    final session = await _open(9953);
+    final controller = RitoScrollReaderController(
+      session,
+      layout: _layout,
+      devicePixelRatio: 1,
+      paginationQuantum: 64,
+    );
+    final chapterPage = controller.visible;
+    // Reads the replaced page the moment the view is told: a page released
+    // already would refuse.
+    Future<Object?>? read;
+    controller.addListener(() {
+      if (identical(controller.visible, chapterPage)) return;
+      read ??= session.readPage(
+        chapterPage,
+        chapterPage.artifact.localPageIndex,
+      );
+    });
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(420, 640);
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      Directionality(
+        textDirection: TextDirection.ltr,
+        child: RitoScrollReaderView(controller: controller),
+      ),
+    );
+    for (var step = 0; step < 400 && read == null; step += 1) {
+      await tester.pump(const Duration(milliseconds: 1));
+    }
+    expect(read, isNotNull, reason: 'the whole book took over');
+    expect(await read, isNotNull);
+    await _settle(tester);
+    controller.dispose();
+    await session.dispose();
+    await _settle(tester);
+  });
 }

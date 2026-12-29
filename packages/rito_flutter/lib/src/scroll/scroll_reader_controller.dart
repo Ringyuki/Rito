@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/scheduler.dart';
 
 import '../font/artifact_font_cache.dart';
+import '../native/session_lane.dart';
 import '../protocol/artifact_models.dart';
 import '../protocol/hit_resolver.dart';
 import '../protocol/request_models.dart';
@@ -179,20 +180,25 @@ final class RitoScrollReaderController extends ChangeNotifier {
 
   Future<void> _takeLayout() async {
     if (_disposed) return;
-    // What is laid out so far: the chapter read first, or the whole book
-    // once its layout is taken, which holds every page from the start.
-    final layout = await session.revisionLayout(_visible, whole: false);
-    final windows = RitoScrollWindows.of(
+    final windows = await _windowsOf(_visible);
+    if (_disposed || windows == null) return;
+    _windows = windows;
+    _reading = _visible.artifact.localSpreadIndex;
+    notifyListeners();
+  }
+
+  /// The windows laid out so far behind [page]: the chapter read first, or
+  /// the whole book once its layout is taken, which holds every page from
+  /// the start.
+  Future<RitoScrollWindows?> _windowsOf(RitoPreparedArtifact page) async {
+    final layout = await session.revisionLayout(page, whole: false);
+    return RitoScrollWindows.of(
       layout,
       windowLength: layout.scrollAxis == RitoScrollAxis.left
           ? _layout.viewportWidth
           : _layout.viewportHeight,
       ratio: devicePixelRatio,
     );
-    if (windows == null || _disposed) return;
-    _windows = windows;
-    _reading = _visible.artifact.localSpreadIndex;
-    notifyListeners();
   }
 
   Future<void> _load(int spreadIndex) async {
@@ -217,6 +223,7 @@ final class RitoScrollReaderController extends ChangeNotifier {
   Future<void> _commitReading() async {
     final target = _reading;
     if (_disposed || target == _visible.artifact.localSpreadIndex) return;
+    RitoPreparedArtifact? repeeked;
     try {
       var held = _held[target];
       if (held == null || !held.committable) {
@@ -225,7 +232,7 @@ final class RitoScrollReaderController extends ChangeNotifier {
           requestId: session.takeRequestId(),
           spreadIndex: target,
         );
-        if (held != null) await _releaseQuietly(held.artifact);
+        repeeked = held?.artifact;
         held = _Held(peeked, committable: true);
       }
       _held.remove(target);
@@ -238,20 +245,26 @@ final class RitoScrollReaderController extends ChangeNotifier {
         previous,
         committable: false,
       );
-      await _releaseFar();
-      if (!_disposed) notifyListeners();
+      final far = _held.keys
+          .where((spreadIndex) => (spreadIndex - _reading).abs() > reach)
+          .toList();
+      await _letGo(<RitoPreparedArtifact>[
+        ?repeeked,
+        for (final spreadIndex in far) _held.remove(spreadIndex)!.artifact,
+      ]);
     } on Object catch (error, stack) {
       _report(error, stack, 'reading a scrolled window');
+      if (repeeked != null) await _letGo(<RitoPreparedArtifact>[repeeked]);
     }
   }
 
-  Future<void> _releaseFar() async {
-    final far = _held.entries
-        .where((entry) => (entry.key - _reading).abs() > reach)
-        .toList();
-    for (final entry in far) {
-      _held.remove(entry.key);
-      await _releaseQuietly(entry.value.artifact);
+  /// Releases pages the controller no longer hands out. The listeners hear
+  /// first: until the view has built again it still paints them, and a
+  /// released page has no images to paint.
+  Future<void> _letGo(List<RitoPreparedArtifact> pages) async {
+    if (!_disposed) notifyListeners();
+    for (final page in pages) {
+      await _releaseQuietly(page);
     }
   }
 
@@ -282,21 +295,29 @@ final class RitoScrollReaderController extends ChangeNotifier {
   }
 
   /// The whole book's layout caught up: its windows replace the chapter's,
-  /// and the windows held for the chapter are let go.
+  /// all at once, and the windows held for the chapter are let go.
   Future<void> _adopt(RitoPreparedArtifact adopted) async {
-    final previous = _visible;
-    _visible = adopted;
-    final stale = _held.values.map((held) => held.artifact).toList();
+    final windows = await _windowsOf(adopted);
+    final replaced = <RitoPreparedArtifact>[
+      _visible,
+      for (final held in _held.values) held.artifact,
+    ];
     _held.clear();
-    for (final artifact in <RitoPreparedArtifact>[previous, ...stale]) {
-      if (!identical(artifact, adopted)) await _releaseQuietly(artifact);
-    }
-    await _takeLayout();
+    _visible = adopted;
+    if (windows != null) _windows = windows;
+    _reading = adopted.artifact.localSpreadIndex;
+    await _letGo(<RitoPreparedArtifact>[
+      for (final page in replaced)
+        if (!identical(page, adopted)) page,
+    ]);
   }
 
   Future<void> _releaseQuietly(RitoPreparedArtifact artifact) async {
     try {
       await session.releaseArtifact(artifact);
+    } on RitoNativeSessionInvalidatedException {
+      // The session failed, which whoever was using it was told, and took
+      // its pages with it.
     } on Object catch (error, stack) {
       _report(error, stack, 'releasing a scrolled window');
     }

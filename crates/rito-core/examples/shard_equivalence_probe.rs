@@ -183,6 +183,7 @@ fn request(request_id: u64, href: &str) -> ReaderArtifactRequest {
             font_family_override: None,
             line_height_force: true,
             font_family_force: true,
+            user_stylesheet: None,
         },
         locator: ReaderLocator {
             href: href.to_owned(),

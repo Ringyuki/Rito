@@ -36,6 +36,7 @@ export interface LayoutConfig {
   readonly lineHeightForce?: boolean | undefined;
   readonly fontFamilyOverride?: string | undefined;
   readonly fontFamilyForce?: boolean | undefined;
+  readonly userStylesheet?: string | undefined;
 }
 
 /** A page or two a spread, or each chapter one strip read a window a spread. */
@@ -77,6 +78,7 @@ export interface LayoutConfigInput {
   readonly lineHeightForce?: boolean;
   readonly fontFamilyOverride?: string;
   readonly fontFamilyForce?: boolean;
+  readonly userStylesheet?: string;
 }
 
 /** One spread of the committed layout: the engine's navigation record, page indexes only. */
@@ -297,3 +299,20 @@ export type ReaderSearchSourceResolution =
   | { readonly status: 'unavailable'; readonly reason: 'sourceUnavailable' };
 
 export type { ReaderGlTarget } from '../bindings/browser/gl-pen/target';
+
+/** How much of the reader's engine has been downloaded. */
+export interface ReaderRuntimeProgress {
+  /** Bytes of the engine's file received so far, uncompressed. */
+  readonly loaded: number;
+  /** The bytes the whole file holds. */
+  readonly total: number;
+}
+
+export interface PreloadReaderRuntimeOptions {
+  /**
+   * Hears each part of the engine as it arrives. A download that breaks is
+   * started over, and `loaded` with it. Not called for an engine that is
+   * loaded already.
+   */
+  readonly onProgress?: ((progress: ReaderRuntimeProgress) => void) | undefined;
+}

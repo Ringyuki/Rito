@@ -1354,8 +1354,14 @@ final class RitoReaderSession {
     return resource;
   }
 
+  /// Lets go of a page the host no longer shows. A session that is closing,
+  /// or has closed, let go of every page itself: there is nothing left to
+  /// release, and nothing wrong with asking. One that failed says so.
   Future<void> releaseArtifact(RitoPreparedArtifact prepared) async {
-    _requireOpen();
+    if (_closing) {
+      _throwTerminalFailureIfPresent();
+      return;
+    }
     final artifact = prepared.artifact;
     if (artifact.sessionId != sessionId) {
       throw ArgumentError('Artifact belongs to another Rito session.');

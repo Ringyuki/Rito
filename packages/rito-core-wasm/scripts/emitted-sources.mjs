@@ -28,6 +28,18 @@ export const runtimeModules = [
   'shard-prefetch-lane-runtime.js',
 ];
 
+/**
+ * The engine's file and the bytes it holds, for a page that downloads it
+ * itself. The size is the built file's: a server that compresses the file
+ * sends no length the page could measure progress by.
+ */
+export function engineFileExport(byteLength) {
+  return `export const ritoCoreWasmFile = { url: new URL('./rito_wasm_bg.wasm', import.meta.url), byteLength: ${String(byteLength)} };`;
+}
+
+export const ENGINE_FILE_DECLARATION =
+  'export declare const ritoCoreWasmFile: { readonly url: URL; readonly byteLength: number };';
+
 /** Hand-written declaration files whose contents are inlined into the bundle. */
 export const decoderDeclarationFiles = ['reader-session-runtime.d.ts'];
 

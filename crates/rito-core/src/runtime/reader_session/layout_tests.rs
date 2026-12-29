@@ -38,6 +38,7 @@ fn double_layout() -> ReaderLayout {
         font_family_override: None,
         line_height_force: true,
         font_family_force: true,
+        user_stylesheet: None,
     }
 }
 

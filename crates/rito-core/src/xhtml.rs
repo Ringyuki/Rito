@@ -59,7 +59,8 @@ pub(crate) struct ParsedXhtmlSource {
     pub(crate) parsed: ParseResult,
 }
 
-/// Author stylesheet occurrences in canonical `SourceArena` document order.
+/// The author stylesheets a document applies as it opens, in canonical
+/// `SourceArena` document order.
 ///
 /// The legacy resolver historically kept linked and embedded sheets in two
 /// separate vectors, which loses cascade order when the two source kinds are
@@ -70,14 +71,15 @@ pub(crate) enum AuthorStylesheetSource {
     External {
         source_node_id: NodeId,
         href: String,
-        selection_issues: Vec<String>,
-        media_environment_issues: Vec<String>,
+        /// The `media` attribute: the query list the sheet applies under,
+        /// empty for every medium.
+        media: String,
     },
     Embedded {
         source_node_id: NodeId,
         css: String,
-        selection_issues: Vec<String>,
-        media_environment_issues: Vec<String>,
+        /// As for a linked sheet.
+        media: String,
     },
 }
 

@@ -1106,6 +1106,7 @@ pub(super) fn request(session_id: u64, request_id: u64, href: &str) -> ReaderArt
             font_family_override: None,
             line_height_force: true,
             font_family_force: true,
+            user_stylesheet: None,
         },
         locator: ReaderLocator {
             href: href.to_owned(),
@@ -1726,6 +1727,7 @@ fn reader_layout(config: &crate::layout::LayoutConfig) -> ReaderLayout {
         font_family_override: config.font_family_override.clone(),
         line_height_force: true,
         font_family_force: true,
+        user_stylesheet: None,
     }
 }
 
@@ -2082,6 +2084,79 @@ fn exact_source_range_answers_for_a_page_this_artifact_does_not_draw() {
         resolution.rects.is_empty(),
         "rects are display-list space and only exist for pages this artifact draws"
     );
+}
+
+/// A chapter written with every paragraph's text on a line of its own, so
+/// each text node begins and ends with white space no line draws.
+fn indented_paragraphs_epub() -> Vec<u8> {
+    let paragraphs = [
+        "Alpha words",
+        "Beta words",
+        "Gamma words",
+        "A <i> name </i> here",
+    ]
+    .map(|text| format!("<p>\n      {text}\n    </p>"))
+    .join("\n");
+    crate::runtime::tests::fixture::fixture_epub_with_chapter_and_stylesheet(
+        format!(
+            r#"<html xmlns="http://www.w3.org/1999/xhtml"><head></head><body>{paragraphs}</body></html>"#
+        )
+        .as_bytes(),
+        "",
+    )
+}
+
+#[test]
+fn exact_source_range_resolves_with_white_space_no_line_draws_at_its_ends() {
+    let mut session =
+        open_test_session(164, indented_paragraphs_epub()).expect("reader session opens");
+    let artifact = session
+        .request_artifact(request(164, 1, ""))
+        .expect("artifact resolves");
+    let mut resolve = |start: (&[u32], u64), end: (&[u32], u64)| {
+        let point = |(node_path, text_offset): (&[u32], u64)| ReaderSourcePoint {
+            node_path: node_path.to_vec(),
+            text_offset,
+        };
+        let resolution = session
+            .resolve_exact_source_range(ReaderExactSourceRangeRequest {
+                session_id: 164,
+                artifact_id: artifact.artifact_id,
+                href: FIXTURE_CHAPTER_HREF.to_owned(),
+                range: ReaderSourceRange {
+                    start: point(start),
+                    end: point(end),
+                },
+                every_page: true,
+            })
+            .expect("the range is in the chapter");
+        assert_eq!(
+            resolution.status,
+            ReaderExactSourceRangeStatus::Resolved,
+            "{start:?} to {end:?}"
+        );
+        (resolution.selected_text, resolution.rects.len())
+    };
+    let [alpha, beta, gamma]: [&[u32]; 3] = [&[0, 0], &[2, 0], &[4, 0]];
+    let alpha_words = ("Alpha words".to_owned(), 1);
+    let beta_words = ("Beta words".to_owned(), 1);
+
+    // Within the paragraph's own characters.
+    assert_eq!(resolve((alpha, 1), (alpha, 12)), alpha_words);
+    // To the first character of the next paragraph, where a selection of a
+    // whole paragraph ends.
+    assert_eq!(resolve((alpha, 1), (beta, 1)), alpha_words);
+    // From the end of the paragraph before, and from the node's first unit.
+    assert_eq!(resolve((alpha, 12), (beta, 11)), beta_words);
+    assert_eq!(resolve((beta, 0), (beta, 11)), beta_words);
+    // From and to the line breaks between two paragraphs' tags.
+    assert_eq!(resolve((&[1], 0), (beta, 11)), beta_words);
+    assert_eq!(resolve((beta, 1), (&[3], 1)), beta_words);
+    // Across whole paragraphs.
+    assert_eq!(resolve((alpha, 1), (gamma, 1)).1, 2);
+    // Across an element with spaces of its own beside the text's.
+    let named = resolve((&[6, 0], 1), (&[6, 2], 5));
+    assert_eq!(named.0, "A name here");
 }
 
 #[test]

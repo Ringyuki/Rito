@@ -246,7 +246,7 @@ fn end_point(spans: &[RuntimeChapterTextSpan], offset: usize) -> Option<RuntimeS
         .map(|span| point_in(span, offset))
 }
 
-fn point_in(span: &RuntimeChapterTextSpan, offset: usize) -> RuntimeSourcePoint {
+pub(super) fn point_in(span: &RuntimeChapterTextSpan, offset: usize) -> RuntimeSourcePoint {
     RuntimeSourcePoint {
         node_path: span.node_path.clone(),
         text_offset: span.source_start + offset - span.normalized_start,

@@ -109,6 +109,7 @@ fn steps() -> Vec<(&'static str, ReaderLayout)> {
         font_family_override: None,
         line_height_force: false,
         font_family_force: false,
+        user_stylesheet: None,
     };
     let single = ReaderLayout {
         viewport_width: 600.0,

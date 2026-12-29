@@ -149,6 +149,9 @@ export interface ReaderController {
    * Force flags (`lineHeightForce`, `fontFamilyForce`) gate the override's reach:
    * `false` (coarse) lets element-level CSS like `p { line-height: 1.3em }` win;
    * `true` (strong) rewrites the value on every element. `undefined` leaves it untouched.
+   *
+   * `userStylesheet` is the application's own CSS, cascaded as a user stylesheet: a
+   * declaration marked `!important` outranks the book's, any other yields to it.
    */
   setTypography(opts: {
     fontSize?: number | null;
@@ -156,6 +159,7 @@ export interface ReaderController {
     lineHeightForce?: boolean;
     fontFamily?: string | null;
     fontFamilyForce?: boolean;
+    userStylesheet?: string | null;
   }): boolean;
 
   /**

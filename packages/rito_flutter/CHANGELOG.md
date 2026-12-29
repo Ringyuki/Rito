@@ -1,3 +1,42 @@
+## 0.12.0 - 2026-12-29
+
+### Books with faults a browser forgives open
+
+- A linked stylesheet the book does not have is left out, an alternate
+  stylesheet waits to be chosen, a spine item the manifest does not list is
+  passed over, and CSS escapes (`"\@宋体"`) are read; each used to fail the
+  book. So did an archive whose footer miscounts its entries.
+- A chapter that is not well-formed XML is read the way an HTML parser reads
+  it. One `<img alt>` used to leave the whole chapter blank.
+- A locator whose anchor the chapter does not have goes to the chapter's
+  start instead of failing.
+
+### The application's own CSS
+
+`RitoLayoutRequest.userStylesheet` is a stylesheet of the application's own,
+cascaded as a browser cascades a user stylesheet: a declaration marked
+`!important` outranks the book's, `style` attributes included, and any other
+yields to it. A book is laid out as its CSS asks, so this is where an
+application changes that: `p, p * { text-wrap-mode: wrap !important }` wraps
+the paragraphs of a book that asked for `white-space: nowrap`, which otherwise
+run off the page as they do in a browser.
+
+### Highlights that take white space show
+
+`exactSourceRange` answers with rects whatever white space a range takes. One
+that ended where the next paragraph starts (a whole paragraph selected in a
+book that writes each on lines of its own), began at the end of the one
+before, or crossed an element with spaces of its own beside the text's was
+`unavailable`, or `pending` for good, so a stored highlight never showed.
+
+### Releasing pages of a closing session
+
+`releaseArtifact` on a session that is closing does nothing: the session lets
+go of its pages itself. It used to throw, and the controllers reported it as
+an error each time a reader closed. `RitoScrollReaderController` hands its view
+the new pages before it releases the ones they replace, and a page painted
+once more after its release paints without images instead of throwing.
+
 ## 0.11.0 - 2026-11-21
 
 ### A stored position that names no chapter opens the book at its start

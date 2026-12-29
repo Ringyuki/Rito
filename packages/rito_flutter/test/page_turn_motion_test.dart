@@ -171,7 +171,9 @@ void main() {
     final slowPart = (0 - fast * 400) / (slow - fast);
     final fastPart = 400 - slowPart;
     final expected =
-        -400 + slowPart * math.exp(slow * 0.1) + fastPart * math.exp(fast * 0.1);
+        -400 +
+        slowPart * math.exp(slow * 0.1) +
+        fastPart * math.exp(fast * 0.1);
     expect(motion.offset, closeTo(expected, 1e-9));
   });
 

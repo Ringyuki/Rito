@@ -57,6 +57,7 @@ export interface RitoReaderActions {
     lineHeightForce?: boolean;
     fontFamily?: string | null;
     fontFamilyForce?: boolean;
+    userStylesheet?: string | null;
   }) => boolean;
   readonly configureTransition: (opts: Partial<TransitionDriverOptions>) => void;
 }

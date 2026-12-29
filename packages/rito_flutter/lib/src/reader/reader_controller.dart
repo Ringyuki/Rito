@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/scheduler.dart';
 
 import '../font/artifact_font_cache.dart';
+import '../native/session_lane.dart';
 import '../protocol/artifact_models.dart';
 import '../protocol/request_models.dart';
 import '../reader_session.dart';
@@ -242,6 +243,9 @@ final class RitoReaderController extends ChangeNotifier {
   Future<void> _releaseQuietly(RitoPreparedArtifact page) async {
     try {
       await _source.release(page);
+    } on RitoNativeSessionInvalidatedException {
+      // The session failed, which whoever was using it was told, and took
+      // its pages with it.
     } on Object catch (error, stack) {
       _report(error, stack, 'releasing a page the reader no longer shows');
     }

@@ -55,6 +55,7 @@ function writeLayout(writer, value) {
   writer.f64(value.renderRatio ?? 1, 'render ratio');
   writer.bool(value.lineHeightForce ?? true);
   writer.bool(value.fontFamilyForce ?? true);
+  writer.option(value.userStylesheet, (css) => writer.string(css, 'user stylesheet'));
 }
 
 export function writeRitoReaderLocator(writer, value) {

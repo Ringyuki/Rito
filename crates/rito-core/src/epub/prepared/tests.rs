@@ -70,12 +70,24 @@ fn undeclared_entity_chapter_parses_with_the_reference_rendered_literally() {
 }
 
 #[test]
+fn a_tag_left_unterminated_costs_the_chapter_no_text() {
+    let prepared = parse_loaded_chapter_source(&chapter(
+        "<html><body><p>a <b broken</p><p>b</p></body></html>",
+    ));
+
+    let arena = prepared.source_arena.as_ref().expect("the chapter parses");
+    let text = arena
+        .iter()
+        .filter_map(|(_, node)| node.as_text())
+        .collect::<String>();
+    assert_eq!(text, "a b");
+    assert!(prepared.parsed.warnings.is_empty());
+}
+
+#[test]
 fn unparseable_chapter_still_degrades_to_the_warning_fallback() {
-    // An unterminated tag (no closing `>`) is beyond both
-    // character-level repair and the tag-pairing recovery (unclosed
-    // ELEMENTS now close implicitly, the way a browser recovers).
-    let prepared =
-        parse_loaded_chapter_source(&chapter("<html><body><p>a <b broken</p></body></html>"));
+    // Text with no element around it is no document to recover.
+    let prepared = parse_loaded_chapter_source(&chapter("not markup <<<"));
 
     assert!(prepared.source_arena.is_none());
     assert!(prepared.parsed.nodes.is_empty());
@@ -408,6 +420,7 @@ fn configured_root_font_size_is_the_initial_em_and_computed_rem_basis() {
         line_height_force: false,
         font_family_override: None,
         font_family_force: false,
+        user_stylesheet: None,
     };
 
     let resolved = try_resolve_with_options(&base.stylesheet_ledger, &chapter, options).unwrap();
@@ -440,6 +453,7 @@ fn non_force_typography_overrides_body_then_allows_descendant_declarations() {
         line_height_force: false,
         font_family_override: Some("Georgia, serif"),
         font_family_force: false,
+        user_stylesheet: None,
     };
 
     let resolved = try_resolve_with_options(&base.stylesheet_ledger, &chapter, options).unwrap();
@@ -468,6 +482,7 @@ fn force_typography_still_overwrites_descendant_declarations() {
         line_height_force: true,
         font_family_override: Some("Georgia, serif"),
         font_family_force: true,
+        user_stylesheet: None,
     };
 
     let resolved = try_resolve_with_options(&base.stylesheet_ledger, &chapter, options).unwrap();
@@ -489,6 +504,7 @@ fn invalid_font_family_override_is_rejected_before_stylesheet_injection() {
         line_height_force: false,
         font_family_override: Some("Georgia; color: lime"),
         font_family_force: false,
+        user_stylesheet: None,
     };
 
     let error = try_resolve_with_options(&base.stylesheet_ledger, &chapter, options)
@@ -600,6 +616,7 @@ fn resolve(
             line_height_force: false,
             font_family_override: None,
             font_family_force: false,
+            user_stylesheet: None,
         },
     )
     .expect("supported Stylo chapter resolves")

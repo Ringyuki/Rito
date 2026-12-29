@@ -25,8 +25,8 @@ pub struct ViewportDependence {
     /// `vmin` or `vmax` length, or a dynamic viewport unit): the styles
     /// hold under that exact viewport only.
     exact: Option<Viewport>,
-    /// Every `@media` rule's query list in cascade order, with whether it
-    /// matched. The device is the viewport here, so `device-width` and
+    /// The query list of every sheet bound to a medium and of every `@media`
+    /// rule, in cascade order, with whether it matched. The device is the viewport here, so `device-width` and
     /// `device-height` follow it too: every list is kept, not only the
     /// ones Stylo marks as depending on the viewport.
     media: Vec<(Arc<Locked<MediaList>>, bool)>,
@@ -50,15 +50,22 @@ impl ViewportDependence {
         let guard = lock.read();
         let custom_media = CustomMediaMap::default();
         let mut media = Vec::new();
+        let matches = |list: &MediaList| {
+            list.evaluate(
+                device,
+                QuirksMode::NoQuirks,
+                &mut CustomMediaEvaluator::none(),
+            )
+        };
         for sheet in sheets {
+            let list = sheet.0.media.read_with(&guard);
+            if !list.media_queries.is_empty() {
+                media.push((sheet.0.media.clone(), matches(list)));
+            }
             let contents = sheet.contents(&guard);
             for rule in contents.iter_rules::<AllRules, _>(device, &custom_media, &guard) {
                 if let CssRule::Media(rule) = rule {
-                    let matched = rule.media_queries.read_with(&guard).evaluate(
-                        device,
-                        QuirksMode::NoQuirks,
-                        &mut CustomMediaEvaluator::none(),
-                    );
+                    let matched = matches(rule.media_queries.read_with(&guard));
                     media.push((rule.media_queries.clone(), matched));
                 }
             }

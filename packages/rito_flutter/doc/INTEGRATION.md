@@ -356,7 +356,10 @@ Omit the override for light mode — the authored page paints unmodified.
   (`single`/`double`), `firstPageAlone`, `spreadGap`, `rootFontSize`,
   optional `lineHeightOverride` / `fontFamilyOverride` (each outranks
   the book's own declarations unless `lineHeightForce` /
-  `fontFamilyForce` is false) and optional `renderRatio` (device pixels
+  `fontFamilyForce` is false), optional `userStylesheet` (the
+  application's own CSS, cascaded as a user stylesheet: a declaration
+  marked `!important` outranks the book's, any other yields to it) and
+  optional `renderRatio` (device pixels
   per CSS pixel; the session's `imagePixelRatio` when null). Any change
   requires a new `requestArtifact` or the controller's `relayout`.
 - `RitoLocator`: where to open — a required spine `href` plus an

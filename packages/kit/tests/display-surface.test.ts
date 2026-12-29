@@ -154,6 +154,25 @@ describe('DisplaySurface', () => {
       });
     });
 
+    it('from a drawing buffer of its own size where zoom leaves what the canvas holds alone', () => {
+      vi.stubGlobal('screen', { width: 1707, height: 960 });
+      vi.stubGlobal('CSS', { supports: (property: string) => property === '-moz-orient' });
+      const { canvas } = createMockCanvas();
+      const surface = createDisplaySurface(canvas);
+
+      surface.setSize(1705, 872, 1.5);
+
+      expect([canvas.width, canvas.height]).toEqual([2558, 1308]);
+      expect([surface.width, surface.height]).toEqual([2558, 1308]);
+      expect(canvas.style).toMatchObject({
+        zoom: '',
+        width: '1705px',
+        height: '872px',
+        objectFit: '',
+        objectPosition: '',
+      });
+    });
+
     it('never reallocating to shrink, growing only a side that does not fit', () => {
       vi.stubGlobal('screen', { width: 1000, height: 700 });
       const { canvas } = createMockCanvas();

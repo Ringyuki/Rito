@@ -19,6 +19,7 @@ export interface ControllerActions {
     lineHeightForce?: boolean;
     fontFamily?: string | null;
     fontFamilyForce?: boolean;
+    userStylesheet?: string | null;
   }) => boolean;
   readonly configureTransition: (opts: Partial<TransitionDriverOptions>) => void;
 }
@@ -46,6 +47,7 @@ export function useControllerActions(
         lineHeightForce?: boolean;
         fontFamily?: string | null;
         fontFamilyForce?: boolean;
+        userStylesheet?: string | null;
       }) => ctrlRef.current?.setTypography(o) ?? false,
       [],
     ),

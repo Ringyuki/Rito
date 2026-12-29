@@ -286,6 +286,7 @@ impl Read for PreflightLockedCursor<'_> {
             ));
         }
         if !self.central_parse_started {
+            restate_disk_entry_count(&mut buffer[..read], start, &self.validated);
             let source = self.cursor.get_ref().as_ref();
             mask_unvalidated_signatures(
                 source,
@@ -310,6 +311,31 @@ impl Read for PreflightLockedCursor<'_> {
             );
         }
         Ok(read)
+    }
+}
+
+/// Puts the entry count the preflight checked in place of the footer's count
+/// of entries on this disk, the one the zip crate reads by.
+fn restate_disk_entry_count(
+    buffer: &mut [u8],
+    start: usize,
+    validated: &preflight::ValidatedArchive,
+) {
+    // A ZIP64 footer counts its entries elsewhere and says so here.
+    let Some(entry_count) = u16::try_from(validated.entry_count)
+        .ok()
+        .filter(|_| validated.zip64_record_offset.is_none())
+    else {
+        return;
+    };
+    let field = validated.eocd_offset + preflight::DISK_ENTRY_COUNT_OFFSET;
+    for (index, byte) in entry_count.to_le_bytes().into_iter().enumerate() {
+        let target = (field + index)
+            .checked_sub(start)
+            .and_then(|offset| buffer.get_mut(offset));
+        if let Some(target) = target {
+            *target = byte;
+        }
     }
 }
 

@@ -108,6 +108,11 @@ paint domain grows, and a stale decoder misreads the byte stream.
   own declarations everywhere. Unforced, a rule the book wrote for an
   element keeps its value and only text that inherits takes the reader's —
   a title or an icon span the author gave a face keeps it.
+- **Changing what a book's CSS asks for is a user stylesheet's work.** The
+  engine lays a book out as its CSS asks, as a browser does. The layout's
+  last field is an optional stylesheet of the host's own, cascaded with user
+  origin: a declaration marked `!important` outranks the publication's, any
+  other yields to it.
 - **A revision's page table is one query, and any spread of it one call.**
   The layout query of `rito_resolve_navigation` returns the page table of
   the revision behind an artifact: its spreads (left page, and the right

@@ -145,6 +145,12 @@ fn rewrite(css: &str, declaration_list: bool) -> Cow<'_, str> {
             b'/' if bytes.get(cursor + 1) == Some(&b'*') => {
                 cursor = comment_end(bytes, cursor);
             }
+            // An escaped character is part of a name, whatever it is: an
+            // escaped brace or quote opens nothing.
+            b'\\' => {
+                candidate = false;
+                cursor += 2;
+            }
             b'(' => {
                 paren_depth = paren_depth.saturating_add(1);
                 candidate = false;
@@ -490,6 +496,7 @@ fn declaration_value(css: &str, after_name: usize) -> Option<DeclarationValue> {
                 cursor = comment_end(bytes, cursor);
                 continue;
             }
+            b'\\' => cursor = (cursor + 1).min(bytes.len() - 1),
             b'(' | b'[' | b'{' => depth += 1,
             b')' | b']' => depth = depth.saturating_sub(1),
             b'}' if depth > 0 => depth -= 1,

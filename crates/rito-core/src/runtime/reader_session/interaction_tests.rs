@@ -27,6 +27,7 @@ fn layout() -> ReaderLayout {
         font_family_override: None,
         line_height_force: true,
         font_family_force: true,
+        user_stylesheet: None,
     }
 }
 
@@ -806,6 +807,61 @@ fn empty_anchors_resolve_to_the_same_page_on_every_host() {
             artifact.local_page_indexes
         );
     }
+}
+
+/// A fragment that names nothing opens its chapter at the start, as a link
+/// does in a browser.
+#[test]
+fn an_anchor_the_chapter_lacks_opens_it_at_its_start() {
+    let config = layout_config(layout()).expect("layout converts");
+    let mut document =
+        RuntimeDocument::open_pinned_for_tests(&anchored_chapter_epub()).expect("opens");
+    let revision = document.create_revision(&config).expect("revision");
+    let resolution = document
+        .resolve_source_locator(
+            &revision.revision_id,
+            crate::runtime::RuntimeSourceLocator {
+                href: CHAPTER.to_owned(),
+                anchor_id: Some("toc-001".to_owned()),
+                source_point: None,
+                source_range: None,
+                progression: None,
+            },
+        )
+        .expect("a dead anchor is no error");
+    let crate::runtime::RuntimeSourceLocatorResolution::Resolved {
+        page_index,
+        locator,
+        matched_by,
+        ..
+    } = resolution
+    else {
+        panic!("the chapter's start resolves");
+    };
+    assert_eq!(page_index, 0);
+    assert_eq!(locator.anchor_id, None);
+    assert_eq!(
+        matched_by,
+        crate::runtime::RuntimeSourceLocatorMatchedBy::Href
+    );
+
+    let mut session = open_test_session(SESSION, anchored_chapter_epub()).expect("opens");
+    let artifact = session
+        .request_artifact(ReaderArtifactRequest {
+            session_id: SESSION,
+            request_id: 1,
+            layout: layout(),
+            locator: ReaderLocator {
+                href: CHAPTER.to_owned(),
+                anchor_id: Some("toc-001".to_owned()),
+                source_point: None,
+                source_range: None,
+                progression: None,
+            },
+            text_profile: ReaderTextRenderingProfile::PlatformStringRuns,
+        })
+        .expect("the session opens the chapter");
+    assert_eq!(artifact.local_page_index, 0);
 }
 
 fn navigate(session: &mut ReaderSession, query: ReaderNavigationQuery) -> ReaderNavigationResult {

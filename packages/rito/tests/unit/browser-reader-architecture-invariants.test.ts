@@ -63,8 +63,9 @@ const READER_ROOT_FILES = walkTs(READER_ROOT);
 // book opened at was followed, `bookStart` when its href named no chapter.
 // +3 lines (2026-11-21): the engine a book opens on makes its page turns' motion.
 // +2 lines (2026-11-21): and decides its page turns.
+// +9 lines (2026-12-29): `userStylesheet` rides with the typography settings.
 const SESSION_READER_FILE_BUDGET = 22;
-const SESSION_READER_LINE_BUDGET = 2952;
+const SESSION_READER_LINE_BUDGET = 2961;
 // Exact native interaction, point-granularity and keyboard-movement DTOs stay public
 // without exposing revision-local addresses.
 // +52 lines (2026-10-03): the font catalog types a font picker is built
@@ -96,7 +97,10 @@ const SESSION_READER_LINE_BUDGET = 2952;
 // `configure`, the numbers a paper turn moves by.
 // +180 lines (2026-11-21): `loadedTurnController` and `TurnController`, the
 // page turns of a reader decided by the engine, which the kit carries out.
-const READER_PUBLIC_CONTRACT_LINE_BUDGET = 1424;
+// +33 lines (2026-12-29): `preloadReaderRuntime` loads the engine too and says
+// how far its download is (`ReaderRuntimeProgress`).
+// +9 lines (2026-12-29): `userStylesheet`, the application's own CSS.
+const READER_PUBLIC_CONTRACT_LINE_BUDGET = 1466;
 
 function walkTs(root: string): string[] {
   const out: string[] = [];

@@ -258,6 +258,7 @@ function initialTypography(options: ReaderOptions): SessionReaderTypography {
     lineHeightForce: options.lineHeightForce ?? false,
     fontFamily: options.fontFamily,
     fontFamilyForce: options.fontFamilyForce ?? false,
+    userStylesheet: options.userStylesheet,
   };
 }
 

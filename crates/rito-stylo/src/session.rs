@@ -80,6 +80,9 @@ pub struct StylesheetInput {
     pub css: String,
     pub base_url: String,
     pub origin: StyleOrigin,
+    /// The media query list the whole sheet applies under, as the `media`
+    /// attribute that brought it in writes it; empty for every medium.
+    pub media: String,
 }
 
 impl StylesheetInput {
@@ -88,7 +91,15 @@ impl StylesheetInput {
             css: css.into(),
             base_url: base_url.into(),
             origin,
+            media: String::new(),
         }
+    }
+
+    /// The same sheet, applied only while `media` matches.
+    #[must_use]
+    pub fn with_media(mut self, media: impl Into<String>) -> Self {
+        self.media = media.into();
+        self
     }
 
     pub fn author(css: impl Into<String>, base_url: impl Into<String>) -> Self {
@@ -262,11 +273,13 @@ fn parse_stylesheet(
 ) -> Result<DocumentStyleSheet, StyleError> {
     let base_url = parse_url("stylesheet", &input.base_url)?;
     let css = rewrite_stylesheet(&input.css);
+    let url_data = UrlExtraData::from(base_url);
+    let media = parse_media_list(&input.media, input.origin.into(), &url_data);
     let stylesheet = Stylesheet::from_str(
         &css,
-        UrlExtraData::from(base_url),
+        url_data,
         input.origin.into(),
-        Arc::new(lock.wrap(MediaList::empty())),
+        Arc::new(lock.wrap(media)),
         lock.clone(),
         None,
         None,
@@ -276,6 +289,22 @@ fn parse_stylesheet(
         AllowImportRules::No,
     );
     Ok(DocumentStyleSheet(Arc::new(stylesheet)))
+}
+
+fn parse_media_list(media: &str, origin: Origin, url_data: &UrlExtraData) -> MediaList {
+    let context = ParserContext::new(
+        origin,
+        url_data,
+        Some(CssRuleType::Media),
+        ParsingMode::DEFAULT,
+        QuirksMode::NoQuirks,
+        Cow::default(),
+        None,
+        None,
+        Default::default(),
+    );
+    let mut input = ParserInput::new(media);
+    MediaList::parse(&context, &mut Parser::new(&mut input))
 }
 
 fn parse_url(kind: &'static str, value: &str) -> Result<url::Url, StyleError> {
@@ -424,6 +453,66 @@ mod tests {
         assert_eq!(layout.display.outside, LayoutDisplayOutside::Block);
         assert_eq!(layout.display.inside, LayoutDisplayInside::Flow);
         assert_eq!(inline.font.size.get(), 27.0);
+    }
+
+    #[test]
+    fn a_sheet_bound_to_a_medium_applies_only_there() {
+        let source = source(
+            r#"<html xmlns="http://www.w3.org/1999/xhtml"><body><p id="target">text</p></body></html>"#,
+        );
+        let target = source.find_element_by_id("target").unwrap();
+        let font_size = |media: &str, width: f32| {
+            let viewport = Viewport {
+                width,
+                ..Viewport::default()
+            };
+            let mut document = StyleDocument::from_source_with_root_font_size(
+                Arc::clone(&source),
+                URL,
+                viewport,
+                16.0,
+                &[StylesheetInput::author("p { font-size: 40px }", URL).with_media(media)],
+            )
+            .unwrap();
+            let (inline, _) = document.resolve_production_slice().unwrap().into_parts();
+            let size = inline
+                .table()
+                .style_for_node(target.index())
+                .unwrap()
+                .font
+                .size
+                .get();
+            (size, document.viewport_dependence())
+        };
+        assert_eq!(font_size("", 800.0).0, 40.0);
+        assert_eq!(font_size("screen, print", 800.0).0, 40.0);
+        assert_eq!(font_size("print", 800.0).0, 16.0);
+        // A list the parser rejects matches nothing, as in a browser.
+        assert_eq!(font_size("&!", 800.0).0, 16.0);
+
+        // Styles read under one width do not hold where the sheet's own
+        // list answers differently.
+        let (narrow, dependence) = font_size("(min-width: 600px)", 400.0);
+        assert_eq!(narrow, 16.0);
+        let at = |width| Viewport {
+            width,
+            ..Viewport::default()
+        };
+        assert!(dependence.holds_at(at(500.0)));
+        assert!(!dependence.holds_at(at(700.0)));
+    }
+
+    #[test]
+    fn escaped_names_and_strings_leave_the_rules_after_them_whole() {
+        let source = source(
+            r#"<html xmlns="http://www.w3.org/1999/xhtml"><body><p id="target">text</p></body></html>"#,
+        );
+        let css = r#"@font-face { font-family: "\@宋体"; src: url("a.ttf") }
+            .\31 0\{ { color: red\9 }
+            .x::before { content: "\201C\"" }
+            #target { font-size: 21px; page-break-before: always }"#;
+        let (inline, _) = target_styles(&source, 16.0, css);
+        assert_eq!(inline.font.size.get(), 21.0);
     }
 
     #[test]

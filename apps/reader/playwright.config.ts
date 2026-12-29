@@ -22,10 +22,15 @@ const PIXEL_SUITES = [
   '**/reader-production-pinned-font.e2e.test.ts',
 ];
 
+// What only Firefox shows its own way; every other suite runs in Chromium. It
+// needs a machine that gives Firefox WebGL2, which the Linux runners do not,
+// so it runs where the pixel suites do.
+const FIREFOX_SUITE = '**/reader-firefox.e2e.test.ts';
+const SKIPS_PIXEL_SUITES = process.env['RITO_E2E_SKIP_PIXEL_SUITES'] === '1';
+
 export default defineConfig({
   testDir: './tests/e2e',
   timeout: 120_000,
-  ...(process.env['RITO_E2E_SKIP_PIXEL_SUITES'] === '1' ? { testIgnore: PIXEL_SUITES } : {}),
   expect: {
     timeout: 15_000,
   },
@@ -46,6 +51,7 @@ export default defineConfig({
   projects: [
     {
       name: 'chromium',
+      testIgnore: [FIREFOX_SUITE, ...(SKIPS_PIXEL_SUITES ? PIXEL_SUITES : [])],
       use: {
         ...devices['Desktop Chrome'],
         // The full Chromium build: it rasterizes page and canvas text on
@@ -56,6 +62,11 @@ export default defineConfig({
         // not define and the engine never applies.
         launchOptions: { args: ['--blink-settings=minimumLogicalFontSize=0'] },
       },
+    },
+    {
+      name: 'firefox',
+      testMatch: SKIPS_PIXEL_SUITES ? [] : FIREFOX_SUITE,
+      use: { ...devices['Desktop Firefox'] },
     },
   ],
   webServer: {

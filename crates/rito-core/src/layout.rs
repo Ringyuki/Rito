@@ -36,6 +36,9 @@ pub struct LayoutConfig {
     pub font_family_override: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub font_family_force: Option<bool>,
+    /// The host's own CSS, cascaded as a user stylesheet.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub user_stylesheet: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -51,6 +54,7 @@ pub struct LayoutConfigInput {
     pub line_height_force: Option<bool>,
     pub font_family_override: Option<String>,
     pub font_family_force: Option<bool>,
+    pub user_stylesheet: Option<String>,
     /// Device pixels per CSS pixel the pages are painted at.
     pub device_pixel_ratio: f64,
 }
@@ -112,6 +116,7 @@ pub fn create_layout_config(input: LayoutConfigInput) -> LayoutConfig {
         line_height_force: input.line_height_force,
         font_family_override: input.font_family_override,
         font_family_force: input.font_family_force,
+        user_stylesheet: input.user_stylesheet,
     }
 }
 
@@ -181,6 +186,7 @@ mod tests {
             line_height_force: None,
             font_family_override: None,
             font_family_force: None,
+            user_stylesheet: None,
             device_pixel_ratio: 1.0,
         });
 
@@ -204,6 +210,7 @@ mod tests {
             line_height_force: None,
             font_family_override: None,
             font_family_force: None,
+            user_stylesheet: None,
             device_pixel_ratio: 1.0,
         });
 
@@ -227,6 +234,7 @@ mod tests {
             line_height_force: None,
             font_family_override: None,
             font_family_force: None,
+            user_stylesheet: None,
             device_pixel_ratio: 3.0,
         });
 
@@ -247,6 +255,7 @@ mod tests {
             line_height_force: None,
             font_family_override: None,
             font_family_force: None,
+            user_stylesheet: None,
             device_pixel_ratio: ratio,
         });
         (config.page_width, config.spread_gap)

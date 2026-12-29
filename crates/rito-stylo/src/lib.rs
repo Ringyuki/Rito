@@ -11,8 +11,8 @@
 //!   stylesheets with Stylo's own parser;
 //! - [`epub_ua_stylesheet`], the user-agent stylesheet that supplies the HTML
 //!   box-generation and typography defaults publication content assumes;
-//! - [`css_defines_property`], which tells the source gate whether a
-//!   declaration's property name exists in CSS at all;
+//! - [`names_reserved_property`], which tells the source gate whether CSS
+//!   text names a property this adapter keeps for itself;
 //! - [`canonicalize_font_family_value`], which re-serializes a reader-supplied
 //!   `font-family` value through Stylo's grammar before it is embedded in an
 //!   internal stylesheet.
@@ -30,6 +30,7 @@ mod dom;
 mod font_faces;
 mod presentational_hints;
 mod projection;
+mod reserved_names;
 mod session;
 mod text_emphasis;
 mod traversal;
@@ -42,19 +43,10 @@ pub use projection::{
     LayoutStyleDisposition, LayoutStyleField, LayoutStyleProjection, LayoutStyleProjectionReason,
     ProductionStyleProjection,
 };
+pub use reserved_names::names_reserved_property;
 pub use session::{
     canonicalize_font_family_value, ColorScheme, StyleDocument, StyleError, StyleOrigin,
     StylesheetInput, Viewport,
 };
 pub use ua::epub_ua_stylesheet;
 pub use viewport_dependence::ViewportDependence;
-
-/// Reports whether CSS itself defines this property name.
-///
-/// Publications carry author typos (`boder`), tool-injected custom properties,
-/// and unknown vendor prefixes. Browsers drop such declarations and keep the
-/// rest of the rule, so a source gate must not treat them as unrepresentable
-/// content — only a property CSS *does* define can be a real capability gap.
-pub fn css_defines_property(name: &str) -> bool {
-    style::properties::PropertyId::parse_enabled_for_all_content(name).is_ok()
-}

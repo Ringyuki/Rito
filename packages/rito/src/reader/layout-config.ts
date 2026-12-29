@@ -28,6 +28,7 @@ export function createLayoutConfig(input: LayoutConfigInput): LayoutConfig {
       ? { fontFamilyOverride: input.fontFamilyOverride }
       : {}),
     ...(input.fontFamilyForce !== undefined ? { fontFamilyForce: input.fontFamilyForce } : {}),
+    ...(input.userStylesheet !== undefined ? { userStylesheet: input.userStylesheet } : {}),
   };
 }
 function resolveMargins(margin: LayoutConfigInput['margin']): {

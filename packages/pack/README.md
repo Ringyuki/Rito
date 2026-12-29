@@ -62,12 +62,12 @@ for (const problem of check.problems) warn(`${problem.path}: ${problem.message}`
 ```
 
 Unreadable means the reader fails on the book, and `error` is the error
-it fails with: the archive or its package document does not open, a
-chapter or font the package lists cannot be read, or a chapter links a
-stylesheet the package does not have. A readable book lists in `problems`
-the files the reader shows degraded: a chapter whose XHTML does not parse
-shows no content, and a listed stylesheet, font or image the archive lacks
-is left out. The check does not lay the book out, which depends on the
+it fails with: the archive or its package document does not open, or a
+chapter or font the package lists cannot be read. A readable book lists in
+`problems` what the reader shows degraded: a chapter that cannot be parsed
+shows no content, a listed stylesheet, font or image the archive lacks and
+a linked stylesheet the package does not have are left out, and a spine
+item the manifest does not list is passed over. The check does not lay the book out, which depends on the
 reading device's fonts and page size.
 
 ## Command line

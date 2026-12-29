@@ -113,6 +113,11 @@ export interface RitoReaderLayout {
   readonly lineHeightForce?: boolean | undefined;
   /** The same choice for the font-family override. Default true. */
   readonly fontFamilyForce?: boolean | undefined;
+  /**
+   * The host's own CSS, cascaded as a user stylesheet: a declaration marked
+   * `!important` outranks the publication's, any other yields to it.
+   */
+  readonly userStylesheet?: string | undefined;
 }
 
 export interface RitoReaderArtifactRequestInput {

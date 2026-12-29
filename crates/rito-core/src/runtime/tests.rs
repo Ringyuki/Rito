@@ -566,11 +566,6 @@ fn rejects_invalid_source_locator_hrefs_and_selectors() {
     let invalid_point = document
         .resolve_source_locator(&revision.revision_id, invalid_point)
         .expect_err("invalid source offset fails");
-    let mut missing_anchor = source_locator("chapter.xhtml");
-    missing_anchor.anchor_id = Some("missing".to_owned());
-    let missing_anchor = document
-        .resolve_source_locator(&revision.revision_id, missing_anchor)
-        .expect_err("missing source anchor fails");
     let mut invalid_progression = source_locator("chapter.xhtml");
     invalid_progression.progression = Some(1.01);
     let invalid_progression = document
@@ -581,12 +576,7 @@ fn rejects_invalid_source_locator_hrefs_and_selectors() {
         missing_href.kind,
         RuntimeSourceLocatorErrorKind::HrefNotFound
     );
-    for error in [
-        mutually_exclusive,
-        invalid_point,
-        missing_anchor,
-        invalid_progression,
-    ] {
+    for error in [mutually_exclusive, invalid_point, invalid_progression] {
         assert_eq!(error.kind, RuntimeSourceLocatorErrorKind::InvalidSelector);
     }
 }

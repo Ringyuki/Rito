@@ -31,6 +31,7 @@ export interface SessionReaderTypography {
   lineHeightForce: boolean;
   fontFamily: string | undefined;
   fontFamilyForce: boolean;
+  userStylesheet: string | undefined;
 }
 
 /**
