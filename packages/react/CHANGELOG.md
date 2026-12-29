@@ -1,5 +1,21 @@
 # @ritojs/react
 
+## 4.4.0
+
+### Minor Changes
+
+- b37ecbf: `userStylesheet`, in the reader's options and in `setTypography()`, is CSS of the application's own, cascaded as a browser cascades a user stylesheet: a declaration marked `!important` outranks the book's, `style` attributes included, and any other yields to it. A book is laid out as its CSS asks, so this is where an application changes that: `p, p * { text-wrap-mode: wrap !important }` wraps the paragraphs of a book that asked for `white-space: nowrap`, which otherwise run off the page as they do in a browser.
+
+### Patch Changes
+
+- Updated dependencies [064733c]
+- Updated dependencies [85f4331]
+- Updated dependencies [e62ac82]
+- Updated dependencies [5ffdba7]
+- Updated dependencies [b37ecbf]
+  - @ritojs/core@4.4.0
+  - @ritojs/kit@4.4.0
+
 ## 4.3.0
 
 ### Patch Changes

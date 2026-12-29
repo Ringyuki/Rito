@@ -1,5 +1,17 @@
 # @ritojs/core
 
+## 4.4.0
+
+### Minor Changes
+
+- 064733c: Books with faults a browser forgives open and show what they have. A linked stylesheet the book does not have is left out, only a document's preferred stylesheet set applies (an alternate one failed the book), `media` binds a sheet to its medium, CSS escapes are read, a spine item the manifest does not list is passed over, and an archive footer that miscounts its entries no longer reads as a split archive. A chapter that is not well-formed XML is read the way an HTML parser reads it: one attribute without a value used to leave the whole chapter blank. A table of contents entry or link whose anchor the chapter does not have goes to the chapter's start. `checkPublication()` finds such books readable, and lists the stylesheets and spine items left out in `problems`.
+- 85f4331: `preloadReaderRuntime()` loads the engine too, not only the reader's code, and `onProgress` hears how far its download is. The download is started over when it breaks or brings nothing for 15 seconds; a page whose engine stopped arriving used to wait on it forever.
+- b37ecbf: `userStylesheet`, in the reader's options and in `setTypography()`, is CSS of the application's own, cascaded as a browser cascades a user stylesheet: a declaration marked `!important` outranks the book's, `style` attributes included, and any other yields to it. A book is laid out as its CSS asks, so this is where an application changes that: `p, p * { text-wrap-mode: wrap !important }` wraps the paragraphs of a book that asked for `white-space: nowrap`, which otherwise run off the page as they do in a browser.
+
+### Patch Changes
+
+- e62ac82: A highlight shows whatever white space it takes. One whose range ended where the next paragraph starts, began at the end of the one before, or crossed an element with spaces of its own beside the text's was stored and never drawn; those already stored show again.
+
 ## 4.3.0
 
 ### Minor Changes
