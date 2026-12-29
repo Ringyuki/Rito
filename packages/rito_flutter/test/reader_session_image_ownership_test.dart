@@ -63,6 +63,8 @@ void main() {
     expect(oldImage.debugDisposed, isFalse);
     await session.dispose();
     expect(oldImage.debugDisposed, isTrue);
+    // A view still up paints the page once more, without its images.
+    expect(incoming.resolveImage(href), isNull);
     cache.dispose();
   });
 

@@ -1,3 +1,29 @@
+## Unreleased
+
+### Books with faults a browser forgives open
+
+- A linked stylesheet the book does not have is left out, an alternate
+  stylesheet waits to be chosen, a spine item the manifest does not list is
+  passed over, and CSS escapes (`"\@宋体"`) are read; each used to fail the
+  book. So did an archive whose footer miscounts its entries.
+- A chapter that is not well-formed XML is read the way an HTML parser reads
+  it. One `<img alt>` used to leave the whole chapter blank.
+- A locator whose anchor the chapter does not have goes to the chapter's
+  start instead of failing.
+
+### Text that asks not to wrap stays on the page
+
+`white-space: nowrap` text a line cannot hold wraps; it used to run off the
+page, where nothing could bring it into view.
+
+### Releasing pages of a closing session
+
+`releaseArtifact` on a session that is closing does nothing: the session lets
+go of its pages itself. It used to throw, and the controllers reported it as
+an error each time a reader closed. `RitoScrollReaderController` hands its view
+the new pages before it releases the ones they replace, and a page painted
+once more after its release paints without images instead of throwing.
+
 ## 0.11.0 - 2026-11-21
 
 ### A stored position that names no chapter opens the book at its start

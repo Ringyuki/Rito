@@ -94,7 +94,9 @@ final class RitoPreparedArtifact {
   bool get hasPreparedImages => _imageLease != null || _testImages != null;
 
   /// Null means the image's preparation failed and was recorded on the
-  /// lease: it paints as absence. An href nothing prepared still throws.
+  /// lease: it paints as absence. So does every image of a page the session
+  /// let go of: a view can paint once more between its session closing and
+  /// its own removal. An href nothing prepared still throws.
   ui.Image? resolveImage(String href) {
     final testImages = _testImages;
     if (testImages != null) {
@@ -108,7 +110,7 @@ final class RitoPreparedArtifact {
     if (lease == null) {
       throw StateError('Artifact images were not prepared by this session.');
     }
-    return lease.resolveImage(href);
+    return lease.isReleased ? null : lease.resolveImage(href);
   }
 
   /// The placeholder that stands in [href]'s place now, if any; images a

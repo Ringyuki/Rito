@@ -283,6 +283,22 @@ void main() {
     },
   );
 
+  test('a page let go after its session closed asks nothing of it', () async {
+    final gateway = _MockGateway();
+    final session = await RitoReaderSession.open(
+      gateway: gateway,
+      publicationBytes: Uint8List.fromList(<int>[1]),
+      request: _request(12),
+      fontCache: _fontCache(),
+    );
+    final closed = session.dispose();
+    await session.releaseArtifact(session.firstArtifact);
+    await closed;
+    await session.releaseArtifact(session.firstArtifact);
+    expect(gateway.releases, 0);
+    expect(gateway.disposals, 1);
+  });
+
   test(
     'release transport ambiguity never resurrects a native artifact',
     () async {
