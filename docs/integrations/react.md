@@ -143,7 +143,8 @@ Important behavior:
 - `load()` is separate from later responsive resizes: `useReaderAutoResize(controller)` calls
   `controller.resize()` whenever the observed element changes size (or call it yourself)
 - everything a book should open with — size, spread, theme, typography — belongs in
-  `options.reader`, so the book lays out once, already styled; later changes go through the
+  `options.reader` (the application's own CSS too, as `userStylesheet`), so the book lays out
+  once, already styled; later changes go through the
   controller (`setTypography`, `setSpreadMode`, `setTheme`, `setRenderScale`)
 - `error` says why the book could not be opened. The controller's own `error` events are
   non-fatal and never land there: subscribe with `useControllerEvent(controller, 'error', …)`

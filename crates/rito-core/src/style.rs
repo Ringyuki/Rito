@@ -15,6 +15,7 @@ pub(crate) use paint_values::{
     background_position_axis, background_publication_href, background_repeat, background_size,
     paint_color, serialize_font_families,
 };
+pub(crate) use rito_stylo::names_reserved_property;
 pub(crate) use stylo_sources::missing_linked_stylesheets;
 
 /// The CSS viewport a chapter cascades against: one page's content box, in
@@ -53,4 +54,5 @@ pub(crate) struct ChapterStyleOptions<'a> {
     pub line_height_force: bool,
     pub font_family_override: Option<&'a str>,
     pub font_family_force: bool,
+    pub user_stylesheet: Option<&'a str>,
 }

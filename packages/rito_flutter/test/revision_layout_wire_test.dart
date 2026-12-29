@@ -64,7 +64,8 @@ void main() {
     );
   });
 
-  test('an artifact request encodes to the Rust bytes, force flags included', () {
+  test('an artifact request encodes to the Rust bytes, force flags and user '
+      'stylesheet included', () {
     final expected = _rustHex(
       'ARTIFACT_REQUEST_HEX',
       File(
@@ -85,6 +86,7 @@ void main() {
       lineHeightOverride: 1.5,
       fontFamilyOverride: 'serif',
       lineHeightForce: false,
+      userStylesheet: '* { text-wrap-mode: wrap !important }',
       renderRatio: 3,
     );
     expect(
@@ -104,6 +106,7 @@ void main() {
     // A layout that does not say forces both overrides.
     expect(layout.fontFamilyForce, isTrue);
     expect(layout.withRenderRatio(2).lineHeightForce, isFalse);
+    expect(layout.withRenderRatio(2).userStylesheet, layout.userStylesheet);
   });
 
   test('a revision layout decodes from the Rust bytes', () {

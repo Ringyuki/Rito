@@ -258,7 +258,7 @@ test('client reaches a spread by position and commits it like a peeked turn', as
   assert.equal((await committing).visibleArtifactId, 42n);
 });
 
-test('an artifact request encodes to the Rust bytes, force flags included', async () => {
+test('an artifact request encodes to the Rust bytes, force flags and user stylesheet included', async () => {
   const { encodeRitoReaderArtifactRequest } =
     await import('../src/reader-session-request-runtime.js');
   const fixtures = readFileSync(
@@ -286,6 +286,7 @@ test('an artifact request encodes to the Rust bytes, force flags included', asyn
     fontFamilyOverride: 'serif',
     lineHeightForce: false,
     fontFamilyForce: true,
+    userStylesheet: '* { text-wrap-mode: wrap !important }',
     renderRatio: 3,
   };
   const request = {
@@ -301,7 +302,10 @@ test('an artifact request encodes to the Rust bytes, force flags included', asyn
   delete unspecified.lineHeightForce;
   delete unspecified.fontFamilyForce;
   const defaulted = encodeRitoReaderArtifactRequest({ ...request, layout: unspecified });
-  const flagsOffset = 44 + Number(new DataView(expected.buffer).getBigUint64(36, true)) - 2;
+  // The stylesheet, a presence byte and a counted string, closes the record.
+  const stylesheetLength = 1 + 4 + layout.userStylesheet.length;
+  const flagsOffset =
+    44 + Number(new DataView(expected.buffer).getBigUint64(36, true)) - stylesheetLength - 2;
   assert.deepEqual([...defaulted.subarray(flagsOffset, flagsOffset + 2)], [1, 1]);
   assert.deepEqual([...expected.subarray(flagsOffset, flagsOffset + 2)], [0, 1]);
   // The spread mode follows the six margins and viewport sides; its tags are

@@ -1106,6 +1106,7 @@ pub(super) fn request(session_id: u64, request_id: u64, href: &str) -> ReaderArt
             font_family_override: None,
             line_height_force: true,
             font_family_force: true,
+            user_stylesheet: None,
         },
         locator: ReaderLocator {
             href: href.to_owned(),
@@ -1726,6 +1727,7 @@ fn reader_layout(config: &crate::layout::LayoutConfig) -> ReaderLayout {
         font_family_override: config.font_family_override.clone(),
         line_height_force: true,
         font_family_force: true,
+        user_stylesheet: None,
     }
 }
 

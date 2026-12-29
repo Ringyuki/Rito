@@ -73,6 +73,9 @@ final class RitoRequestEncoder {
     writer.float64(value.renderRatio ?? 1, 'render ratio');
     writer.boolean(value.lineHeightForce);
     writer.boolean(value.fontFamilyForce);
+    writer.option(value.userStylesheet, (value) {
+      writer.string(value, 'user stylesheet');
+    });
   }
 
   void _locator(_Writer writer, RitoLocator value) {

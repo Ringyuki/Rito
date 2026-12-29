@@ -36,6 +36,7 @@ export interface LayoutConfig {
   readonly lineHeightForce?: boolean | undefined;
   readonly fontFamilyOverride?: string | undefined;
   readonly fontFamilyForce?: boolean | undefined;
+  readonly userStylesheet?: string | undefined;
 }
 
 /** A page or two a spread, or each chapter one strip read a window a spread. */
@@ -77,6 +78,7 @@ export interface LayoutConfigInput {
   readonly lineHeightForce?: boolean;
   readonly fontFamilyOverride?: string;
   readonly fontFamilyForce?: boolean;
+  readonly userStylesheet?: string;
 }
 
 /** One spread of the committed layout: the engine's navigation record, page indexes only. */

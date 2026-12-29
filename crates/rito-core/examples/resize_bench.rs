@@ -166,6 +166,7 @@ fn layout(width: f64) -> ReaderLayout {
         font_family_override: None,
         line_height_force: false,
         font_family_force: false,
+        user_stylesheet: None,
     }
 }
 

@@ -87,6 +87,7 @@ fn single(width: f64) -> LayoutConfigInput {
         line_height_force: None,
         font_family_override: None,
         font_family_force: None,
+        user_stylesheet: None,
         device_pixel_ratio: 1.0,
     }
 }
@@ -129,6 +130,7 @@ fn steps() -> Vec<(&'static str, LayoutConfig)> {
             create_layout_config(LayoutConfigInput {
                 font_family_override: Some("serif".to_owned()),
                 font_family_force: Some(true),
+                user_stylesheet: None,
                 line_height_override: Some(1.8),
                 line_height_force: Some(true),
                 ..single(400.0)

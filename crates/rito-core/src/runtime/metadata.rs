@@ -59,6 +59,8 @@ struct LayoutKeyConfig<'a> {
     font_family_override: Option<&'a str>,
     #[serde(skip_serializing_if = "Option::is_none")]
     font_family_force: Option<bool>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    user_stylesheet: Option<&'a str>,
 }
 
 impl<'a> From<&'a LayoutConfig> for LayoutKeyConfig<'a> {
@@ -80,6 +82,7 @@ impl<'a> From<&'a LayoutConfig> for LayoutKeyConfig<'a> {
             line_height_force: config.line_height_force,
             font_family_override: config.font_family_override.as_deref(),
             font_family_force: config.font_family_force,
+            user_stylesheet: config.user_stylesheet.as_deref(),
         }
     }
 }
@@ -109,6 +112,7 @@ mod tests {
         rich.line_height_force = Some(true);
         rich.font_family_override = Some("雪 \\\"quoted\\\" \\\\ family".to_owned());
         rich.font_family_force = Some(false);
+        rich.user_stylesheet = Some("p { content: \"雪\" }".to_owned());
 
         for layout_config in [test_layout(), rich] {
             for policy_identity in [None, Some(&b""[..]), Some(&b"pinned\0policy\xff"[..])] {
@@ -171,6 +175,7 @@ mod tests {
             line_height_force: None,
             font_family_override: None,
             font_family_force: None,
+            user_stylesheet: None,
             device_pixel_ratio: 1.0,
         })
     }

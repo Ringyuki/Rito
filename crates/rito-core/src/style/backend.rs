@@ -137,12 +137,22 @@ fn try_resolve_with_stylo(
     // box generation (a minimal sheet with `* { display: block }` cannot
     // generate a table box, so every `<table>` would lay out as a plain
     // block).
-    let mut stylesheets = Vec::with_capacity(selection.stylesheets.len() + 3);
+    let mut stylesheets = Vec::with_capacity(selection.stylesheets.len() + 4);
     stylesheets.push(StylesheetInput::new(
         rito_stylo::epub_ua_stylesheet(),
         selection.document_url.clone(),
         StyleOrigin::UserAgent,
     ));
+    // The host's sheet and the reader's type settings share the user origin.
+    // The settings are a rule on `*` and come second: they have the last word
+    // against another rule on `*`, a more specific selector has it over them.
+    if let Some(css) = options.user_stylesheet {
+        stylesheets.push(StylesheetInput::new(
+            css,
+            selection.document_url.clone(),
+            StyleOrigin::User,
+        ));
+    }
     if let Some(override_sheet) = typography_override_stylesheet(options, &selection.document_url)?
     {
         stylesheets.push(override_sheet);

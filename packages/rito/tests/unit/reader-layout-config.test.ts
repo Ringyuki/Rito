@@ -35,6 +35,7 @@ describe('reader createLayoutConfig', () => {
       lineHeightForce: true,
       fontFamilyOverride: 'serif',
       fontFamilyForce: true,
+      userStylesheet: 'p { orphans: 1 }',
     });
 
     expect(config.spreadMode).toBe('single');
@@ -42,6 +43,8 @@ describe('reader createLayoutConfig', () => {
     expect(config.lineHeightForce).toBe(true);
     expect(config.fontFamilyOverride).toBe('serif');
     expect(config.fontFamilyForce).toBe(true);
+    expect(config.userStylesheet).toBe('p { orphans: 1 }');
+    expect(createLayoutConfig({ width: 600, height: 900 })).not.toHaveProperty('userStylesheet');
   });
 
   it('keeps a scrolled reader scrolled in any orientation, a window as wide as the viewport', () => {

@@ -4,6 +4,7 @@ use crate::{
         RuntimeResourceKind, RuntimeSourceLocator, RuntimeSourceLocatorMatchedBy,
         RuntimeSourcePoint, RuntimeSourceRange,
     },
+    style::names_reserved_property,
 };
 
 use super::{
@@ -38,11 +39,21 @@ pub(super) fn layout_config(value: ReaderLayout) -> Result<LayoutConfig, ReaderE
             .as_ref()
             .map(|_| value.font_family_force),
         font_family_override: value.font_family_override,
+        user_stylesheet: value.user_stylesheet,
         device_pixel_ratio: value.render_ratio,
     }))
 }
 
 fn validate_layout(value: &ReaderLayout) -> Result<(), ReaderError> {
+    if value
+        .user_stylesheet
+        .as_deref()
+        .is_some_and(names_reserved_property)
+    {
+        return Err(invalid_layout(
+            "the user stylesheet names a property reserved for the engine",
+        ));
+    }
     if !value.render_ratio.is_finite() || value.render_ratio <= 0.0 {
         return Err(invalid_layout(format!(
             "render ratio must be finite and positive, got {}",

@@ -907,6 +907,7 @@ pub(super) fn request_wire(session_id: u64, request_id: u64, href: &str) -> Vec<
             font_family_override: None,
             line_height_force: true,
             font_family_force: true,
+            user_stylesheet: None,
         },
         locator: ReaderLocator {
             href: href.to_owned(),

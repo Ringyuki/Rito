@@ -339,6 +339,9 @@ fn layout(writer: &mut Writer, value: &ReaderLayout) -> Result<(), ReaderError> 
         writer.f64(value.render_ratio, "render ratio")?;
         writer.bool(value.line_height_force);
         writer.bool(value.font_family_force);
+        writer.option(value.user_stylesheet.as_ref(), |writer, value| {
+            writer.string(value, "user stylesheet")
+        })?;
         Ok(())
     })
 }

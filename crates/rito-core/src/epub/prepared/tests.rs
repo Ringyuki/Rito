@@ -420,6 +420,7 @@ fn configured_root_font_size_is_the_initial_em_and_computed_rem_basis() {
         line_height_force: false,
         font_family_override: None,
         font_family_force: false,
+        user_stylesheet: None,
     };
 
     let resolved = try_resolve_with_options(&base.stylesheet_ledger, &chapter, options).unwrap();
@@ -452,6 +453,7 @@ fn non_force_typography_overrides_body_then_allows_descendant_declarations() {
         line_height_force: false,
         font_family_override: Some("Georgia, serif"),
         font_family_force: false,
+        user_stylesheet: None,
     };
 
     let resolved = try_resolve_with_options(&base.stylesheet_ledger, &chapter, options).unwrap();
@@ -480,6 +482,7 @@ fn force_typography_still_overwrites_descendant_declarations() {
         line_height_force: true,
         font_family_override: Some("Georgia, serif"),
         font_family_force: true,
+        user_stylesheet: None,
     };
 
     let resolved = try_resolve_with_options(&base.stylesheet_ledger, &chapter, options).unwrap();
@@ -501,6 +504,7 @@ fn invalid_font_family_override_is_rejected_before_stylesheet_injection() {
         line_height_force: false,
         font_family_override: Some("Georgia; color: lime"),
         font_family_force: false,
+        user_stylesheet: None,
     };
 
     let error = try_resolve_with_options(&base.stylesheet_ledger, &chapter, options)
@@ -612,6 +616,7 @@ fn resolve(
             line_height_force: false,
             font_family_override: None,
             font_family_force: false,
+            user_stylesheet: None,
         },
     )
     .expect("supported Stylo chapter resolves")

@@ -381,6 +381,31 @@ describe('Reader on a session', () => {
     await reader.dispose();
   });
 
+  it('lays the book out under the user stylesheet it was given, until it is cleared', async () => {
+    const opening = '* { text-wrap-mode: wrap !important }';
+    const { reader, fake, commits } = await open({ userStylesheet: opening });
+    const opened = harness.openOptions as BrowserReaderSessionOpenOptions;
+    expect(opened.layout.userStylesheet).toBe(opening);
+    await bookScope(reader);
+
+    const askedFor = async (
+      next: Parameters<Reader['setTypography']>[0],
+    ): Promise<string | undefined> => {
+      commits.length = 0;
+      reader.setTypography(next);
+      await vi.waitFor(() => {
+        expect(commits).toHaveLength(2);
+      });
+      return fake.requests.at(-1)?.layout.userStylesheet;
+    };
+    expect(await askedFor({ fontSize: 32 })).toBe(opening);
+    expect(await askedFor({ userStylesheet: 'p { margin: 0 !important }' })).toBe(
+      'p { margin: 0 !important }',
+    );
+    expect(await askedFor({ userStylesheet: null })).toBeUndefined();
+    await reader.dispose();
+  });
+
   it('publishes the page geometry the engine laid the spread out in', async () => {
     const { reader, fake, commits } = await open({ width: 1201, height: 600, spread: 'double' });
     await bookScope(reader);

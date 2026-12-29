@@ -163,6 +163,11 @@ pub struct ReaderLayout {
     pub line_height_force: bool,
     /// The same choice for the font-family override.
     pub font_family_force: bool,
+    /// The host's own CSS, cascaded as a user stylesheet (CSS Cascade,
+    /// "Cascading Origins"): a declaration marked `!important` outranks the
+    /// publication's, whatever its weight, and any other yields to it. It
+    /// cannot import sheets or bring fonts.
+    pub user_stylesheet: Option<String>,
     /// Device pixels per CSS pixel the host rasterizes this artifact at.
     /// Every raster snap in the display list lands on that grid. It is a
     /// paint parameter, not a layout one: pagination, page counts and

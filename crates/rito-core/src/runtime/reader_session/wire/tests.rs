@@ -603,6 +603,7 @@ fn request_fixture() -> ReaderArtifactRequest {
             font_family_override: Some("Noto Serif CJK JP".into()),
             line_height_force: true,
             font_family_force: true,
+            user_stylesheet: None,
         },
         locator: locator_fixture(),
         text_profile: ReaderTextRenderingProfile::PositionedGlyphRuns,

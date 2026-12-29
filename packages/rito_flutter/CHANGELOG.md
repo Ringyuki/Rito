@@ -11,6 +11,16 @@
 - A locator whose anchor the chapter does not have goes to the chapter's
   start instead of failing.
 
+### The application's own CSS
+
+`RitoLayoutRequest.userStylesheet` is a stylesheet of the application's own,
+cascaded as a browser cascades a user stylesheet: a declaration marked
+`!important` outranks the book's, `style` attributes included, and any other
+yields to it. A book is laid out as its CSS asks, so this is where an
+application changes that: `p, p * { text-wrap-mode: wrap !important }` wraps
+the paragraphs of a book that asked for `white-space: nowrap`, which otherwise
+run off the page as they do in a browser.
+
 ### Releasing pages of a closing session
 
 `releaseArtifact` on a session that is closing does nothing: the session lets

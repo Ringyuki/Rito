@@ -38,6 +38,8 @@ projected into typed tables the layout crates read:
   evaluated against one page's content box, at 1x and the light colour
   scheme
 - `rem`, `em`, `calc()`
+- a user stylesheet of the application's own, whose `!important` declarations
+  outrank the book's
 - presentational hints: `bgcolor` on `<body>`, `width` and `height` on
   `<svg>`, and `dir`
 - a reading-system UA stylesheet: `img { object-fit: contain }`, images

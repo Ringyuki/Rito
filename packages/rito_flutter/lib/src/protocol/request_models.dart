@@ -34,6 +34,7 @@ final class RitoLayoutRequest {
     this.fontFamilyOverride,
     this.lineHeightForce = true,
     this.fontFamilyForce = true,
+    this.userStylesheet,
     this.renderRatio,
   });
 
@@ -66,6 +67,12 @@ final class RitoLayoutRequest {
   /// icon span the author gave a face keeps it.
   final bool fontFamilyForce;
 
+  /// The application's own CSS, cascaded as a user stylesheet: a
+  /// declaration marked `!important` outranks the book's (its `style`
+  /// attributes included), any other yields to it. Null for none. It cannot
+  /// import sheets or bring fonts.
+  final String? userStylesheet;
+
   /// Device pixels per CSS pixel the artifact is rasterized at. Every
   /// raster snap in the display list lands on that grid; pagination is
   /// identical at every ratio. Null means the session's pixel ratio
@@ -89,6 +96,7 @@ final class RitoLayoutRequest {
     fontFamilyOverride: fontFamilyOverride,
     lineHeightForce: lineHeightForce,
     fontFamilyForce: fontFamilyForce,
+    userStylesheet: userStylesheet,
     renderRatio: renderRatio,
   );
 

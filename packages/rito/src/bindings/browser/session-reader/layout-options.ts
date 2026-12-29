@@ -18,6 +18,9 @@ export function sessionReaderLayoutConfig(
     lineHeightForce: typography.lineHeightForce,
     ...(typography.fontFamily === undefined ? {} : { fontFamilyOverride: typography.fontFamily }),
     fontFamilyForce: typography.fontFamilyForce,
+    ...(typography.userStylesheet === undefined
+      ? {}
+      : { userStylesheet: typography.userStylesheet }),
   });
 }
 
@@ -59,6 +62,7 @@ export function sessionReaderSessionLayout(
       : { fontFamilyOverride: config.fontFamilyOverride }),
     lineHeightForce: config.lineHeightForce ?? false,
     fontFamilyForce: config.fontFamilyForce ?? false,
+    ...(config.userStylesheet === undefined ? {} : { userStylesheet: config.userStylesheet }),
     renderRatio,
   };
 }

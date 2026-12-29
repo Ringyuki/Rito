@@ -381,6 +381,8 @@ fn layout(reader: &mut Reader<'_>) -> Result<ReaderLayout, ReaderError> {
             render_ratio: reader.f64("render ratio")?,
             line_height_force: reader.bool("line height force")?,
             font_family_force: reader.bool("font family force")?,
+            user_stylesheet: reader
+                .option("user stylesheet", |reader| reader.string("user stylesheet"))?,
         })
     })
 }

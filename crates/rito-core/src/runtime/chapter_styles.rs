@@ -47,6 +47,7 @@ struct TypeSettings {
     line_height_force: bool,
     font_family_override: Option<String>,
     font_family_force: bool,
+    user_stylesheet: Option<String>,
 }
 
 impl TypeSettings {
@@ -57,6 +58,7 @@ impl TypeSettings {
             line_height_force,
             font_family_override,
             font_family_force,
+            user_stylesheet,
         } = chapter_style_options(layout_config);
         Self {
             root_font_size: root_font_size.to_bits(),
@@ -64,6 +66,7 @@ impl TypeSettings {
             line_height_force,
             font_family_override: font_family_override.map(str::to_owned),
             font_family_force,
+            user_stylesheet: user_stylesheet.map(str::to_owned),
         }
     }
 }

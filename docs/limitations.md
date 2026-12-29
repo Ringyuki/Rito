@@ -47,6 +47,8 @@ reason or fails the chapter closed; nothing is silently misplaced.
   font size, and `lineHeight` and `fontFamily` apply as a user-origin rule
   on every element, which loses to a declaration the book makes on that
   element unless the matching force flag is set
+- `userStylesheet` takes no `@import` and no `@font-face`: both are passed
+  over
 - `fontFamily` names faces the engine can shape with: the publication's
   `@font-face` families and the host's faces (the pinned policy plus faces
   added with `addFontFaces`). A system font is usable once its bytes are

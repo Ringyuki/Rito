@@ -112,6 +112,7 @@ fn resolved_chapter_with(xhtml: &str, css: &str) -> ResolvedChapter {
             line_height_force: false,
             font_family_override: None,
             font_family_force: false,
+            user_stylesheet: None,
         },
     )
     .expect("chapter style resolves");

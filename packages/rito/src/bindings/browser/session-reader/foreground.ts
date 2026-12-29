@@ -128,6 +128,9 @@ export function sessionReaderAppearanceMethods(
       if (next.lineHeightForce !== undefined) typography.lineHeightForce = next.lineHeightForce;
       if (next.fontFamily !== undefined) typography.fontFamily = next.fontFamily ?? undefined;
       if (next.fontFamilyForce !== undefined) typography.fontFamilyForce = next.fontFamilyForce;
+      if (next.userStylesheet !== undefined) {
+        typography.userStylesheet = next.userStylesheet ?? undefined;
+      }
       scheduleSessionReaderRelayout(state);
       return false;
     },

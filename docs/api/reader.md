@@ -43,6 +43,7 @@ other native hosts bridge the C ABI (see
 | `lineHeightForce`  | `boolean`                | `false`                          | Apply the override with `!important`   |
 | `fontFamily`       | `string`                 | unset                            | `font-family` override (see below)     |
 | `fontFamilyForce`  | `boolean`                | `false`                          | Apply the override with `!important`   |
+| `userStylesheet`   | `string`                 | unset                            | The application's own CSS (see below)  |
 | `pinnedFontPolicy` | `ReaderPinnedFontPolicy` | **required**                     | Immutable native/Canvas fallback faces |
 
 `pinnedFontPolicy` supplies the same static TTF/OTF bytes to Rust shaping and
@@ -163,6 +164,7 @@ after a resize. `@ritojs/kit` does this itself.
 | ----------------------------------------------------- | -------------------------------------------------------- |
 | `setTheme({ backgroundColor, foregroundColor })`      | Update render colors without re-pagination               |
 | `setTypography({ fontSize, lineHeight, fontFamily })` | Re-paginate with coarse reader-wide typography overrides |
+| `setTypography({ userStylesheet })`                   | Re-paginate under the application's own CSS              |
 
 Each `setTypography()` value accepts `undefined` (leave unchanged), `null`
 (clear the override), or an explicit value. By default it is intentionally
@@ -178,6 +180,26 @@ declare. Set `lineHeightForce` to apply the line-height override with
 
 Set `fontFamilyForce` to replace every element's own family as well (what a
 reader's font choice usually means).
+
+`userStylesheet` is CSS of the application's own, cascaded as a browser
+cascades a user stylesheet: a declaration marked `!important` outranks the
+book's, `style` attributes and `!important` ones included, and any other
+yields to it. Rito lays a book out as its CSS asks, as a browser does, so this
+is where an application changes what a book asks for. A book that sets
+`white-space: nowrap` on its paragraphs, say, runs off the page in Rito and in
+a browser alike, until told otherwise:
+
+```ts
+reader.setTypography({
+  userStylesheet: 'p, p * { text-wrap-mode: wrap !important }',
+});
+```
+
+It applies to every chapter. `@import` and `@font-face` rules in it do nothing
+(host faces are added with `addFontFaces`). `lineHeight` and `fontFamily` are a
+rule on `*` placed after it, so they win over a rule on `*` here and lose to a
+more specific selector of the same importance. A layout whose CSS names one of
+the engine's own `--rito-internal-` properties fails.
 
 For `setTheme()`, omitted fields remain unchanged. Pass `null` to clear a
 foreground override or restore the default white background; this is useful

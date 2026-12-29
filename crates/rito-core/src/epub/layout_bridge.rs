@@ -116,5 +116,6 @@ pub(crate) fn chapter_style_options(layout_config: &LayoutConfig) -> ChapterStyl
         line_height_force: layout_config.line_height_force.unwrap_or(false),
         font_family_override: layout_config.font_family_override.as_deref(),
         font_family_force: layout_config.font_family_force.unwrap_or(false),
+        user_stylesheet: layout_config.user_stylesheet.as_deref(),
     }
 }

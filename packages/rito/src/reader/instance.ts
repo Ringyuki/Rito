@@ -314,6 +314,11 @@ export interface ReaderOptions {
   readonly lineHeightForce?: boolean;
   readonly fontFamily?: string;
   readonly fontFamilyForce?: boolean;
+  /**
+   * The application's own CSS, cascaded as a user stylesheet: a declaration
+   * marked `!important` outranks the book's, any other yields to it.
+   */
+  readonly userStylesheet?: string;
   /** Required, immutable fallback faces shared by native shaping and Canvas paint. */
   readonly pinnedFontPolicy?: ReaderPinnedFontPolicy;
 }
@@ -406,6 +411,7 @@ export interface Reader {
     lineHeightForce?: boolean;
     fontFamily?: string | null;
     fontFamilyForce?: boolean;
+    userStylesheet?: string | null;
   }): boolean;
   /** Every family a `font-family` choice can name in the open book. */
   fonts?(): Promise<ReaderFontCatalog>;
