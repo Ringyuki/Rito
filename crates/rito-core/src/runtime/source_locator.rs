@@ -247,7 +247,7 @@ impl RuntimeDocument {
         if !self.revisions.contains_key(revision_id) {
             return Err(RuntimeSourceLocatorError::unknown_revision(revision_id));
         }
-        let canonical = self.canonicalize_source_locator(locator)?;
+        let mut canonical = self.canonicalize_source_locator(locator)?;
         if matched_by(&canonical.locator) == RuntimeSourceLocatorMatchedBy::Href {
             let revision = self
                 .revisions
@@ -265,7 +265,7 @@ impl RuntimeDocument {
             .source_chapter_indices
             .get(&canonical.spine_idref)
             .expect("source chapter index was ensured");
-        validate_source_selectors(&canonical.locator, source_index)?;
+        settle_source_selectors(&mut canonical.locator, source_index)?;
         let revision = self
             .revisions
             .get(revision_id)
@@ -282,14 +282,14 @@ impl RuntimeDocument {
         &mut self,
         locator: RuntimeSourceLocator,
     ) -> Result<(usize, RuntimeSourceLocator), RuntimeSourceLocatorError> {
-        let canonical = self.canonicalize_source_locator(locator)?;
+        let mut canonical = self.canonicalize_source_locator(locator)?;
         if matched_by(&canonical.locator) != RuntimeSourceLocatorMatchedBy::Href {
             self.ensure_source_chapter_index(canonical.chapter_index)?;
             let source_index = self
                 .source_chapter_indices
                 .get(&canonical.spine_idref)
                 .expect("chapter-local source index was ensured");
-            validate_source_selectors(&canonical.locator, source_index)?;
+            settle_source_selectors(&mut canonical.locator, source_index)?;
         }
         Ok((canonical.chapter_index, canonical.locator))
     }
@@ -302,7 +302,7 @@ impl RuntimeDocument {
         if !self.chapter_local_revisions.contains_key(revision_id) {
             return Err(RuntimeSourceLocatorError::unknown_revision(revision_id));
         }
-        let canonical = self.canonicalize_source_locator(locator)?;
+        let mut canonical = self.canonicalize_source_locator(locator)?;
         let source_index = if matched_by(&canonical.locator) == RuntimeSourceLocatorMatchedBy::Href
         {
             None
@@ -315,7 +315,7 @@ impl RuntimeDocument {
             )
         };
         if let Some(source_index) = source_index {
-            validate_source_selectors(&canonical.locator, source_index)?;
+            settle_source_selectors(&mut canonical.locator, source_index)?;
         }
         let revision = self
             .chapter_local_revisions
@@ -335,14 +335,14 @@ impl RuntimeDocument {
         &mut self,
         locator: RuntimeSourceLocator,
     ) -> Result<PreparedSourceLocator, RuntimeSourceLocatorError> {
-        let canonical = self.canonicalize_source_locator(locator)?;
+        let mut canonical = self.canonicalize_source_locator(locator)?;
         if matched_by(&canonical.locator) != RuntimeSourceLocatorMatchedBy::Href {
             self.ensure_source_chapter_index(canonical.chapter_index)?;
             let source_index = self
                 .source_chapter_indices
                 .get(&canonical.spine_idref)
                 .expect("source chapter index was ensured");
-            validate_source_selectors(&canonical.locator, source_index)?;
+            settle_source_selectors(&mut canonical.locator, source_index)?;
         }
         Ok(PreparedSourceLocator(canonical))
     }
@@ -363,7 +363,7 @@ impl RuntimeDocument {
         &mut self,
         request: RuntimeExactSourceRangeRequest,
     ) -> Result<PreparedExactSourceRange, RuntimeSourceLocatorError> {
-        let canonical = self.canonicalize_source_locator(RuntimeSourceLocator {
+        let mut canonical = self.canonicalize_source_locator(RuntimeSourceLocator {
             href: request.href,
             anchor_id: None,
             source_point: None,
@@ -375,7 +375,7 @@ impl RuntimeDocument {
             .source_chapter_indices
             .get(&canonical.spine_idref)
             .expect("source chapter index was ensured");
-        validate_source_selectors(&canonical.locator, source_index)?;
+        settle_source_selectors(&mut canonical.locator, source_index)?;
         let source_range = canonical
             .locator
             .source_range
@@ -445,8 +445,15 @@ impl RuntimeDocument {
     }
 }
 
-fn validate_source_selectors(
-    locator: &RuntimeSourceLocator,
+/// Checks a locator's selectors against the chapter's source.
+///
+/// An anchor that names nothing there is dropped, which leaves the locator
+/// at the chapter's start (or its progression): a link whose fragment names
+/// no element opens its document at the top (HTML, "find a potential
+/// indicated element"). Tables of contents written for another edition of
+/// the files point at such anchors.
+fn settle_source_selectors(
+    locator: &mut RuntimeSourceLocator,
     source_index: &RuntimeSourceChapterIndex,
 ) -> Result<(), RuntimeSourceLocatorError> {
     if let Some(point) = &locator.source_point {
@@ -461,13 +468,9 @@ fn validate_source_selectors(
             ));
         }
     }
-    if let Some(anchor_id) = &locator.anchor_id {
-        if !source_index.anchors.contains_key(anchor_id) {
-            return Err(RuntimeSourceLocatorError::invalid_selector(format!(
-                "anchor not found in source: {anchor_id}"
-            )));
-        }
-    }
+    locator
+        .anchor_id
+        .take_if(|anchor| !source_index.anchors.contains_key(anchor));
     Ok(())
 }
 

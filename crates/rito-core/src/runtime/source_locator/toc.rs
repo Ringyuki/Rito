@@ -11,9 +11,9 @@ use crate::epub::TocEntry;
 
 use super::super::{RuntimeDocument, RuntimeRevision};
 use super::{
-    matched_by, resolve_canonical_source_locator, CanonicalSourceLocator, RuntimeSourceAnchor,
-    RuntimeSourceLocator, RuntimeSourceLocatorError, RuntimeSourceLocatorMatchedBy,
-    RuntimeSourceLocatorResolution, RuntimeSourcePoint,
+    matched_by, resolve_canonical_source_locator, settle_source_selectors, CanonicalSourceLocator,
+    RuntimeSourceAnchor, RuntimeSourceLocator, RuntimeSourceLocatorError,
+    RuntimeSourceLocatorMatchedBy, RuntimeSourceLocatorResolution, RuntimeSourcePoint,
 };
 
 /// Every TOC entry's target, canonicalized; `None` for a target outside
@@ -47,20 +47,31 @@ impl RuntimeDocument {
         flatten(&self.document.package.toc, &mut hrefs);
         let mut entries = Vec::with_capacity(hrefs.len());
         for href in hrefs {
-            let canonical = self.canonicalize_source_locator(href_locator(href)).ok();
-            let indexed = match &canonical {
+            let mut canonical = self.canonicalize_source_locator(href_locator(href)).ok();
+            let placed = match &mut canonical {
                 Some(target)
                     if chapters(target.chapter_index)
                         && matched_by(&target.locator) != RuntimeSourceLocatorMatchedBy::Href =>
                 {
-                    self.ensure_source_chapter_index(target.chapter_index)
-                        .is_ok()
+                    self.settle_toc_target(target).is_ok()
                 }
                 _ => true,
             };
-            entries.push(canonical.filter(|_| indexed));
+            entries.push(canonical.filter(|_| placed));
         }
         PreparedTocTargets { entries }
+    }
+
+    fn settle_toc_target(
+        &mut self,
+        target: &mut CanonicalSourceLocator,
+    ) -> Result<(), RuntimeSourceLocatorError> {
+        self.ensure_source_chapter_index(target.chapter_index)?;
+        let source_index = self
+            .source_chapter_indices
+            .get(&target.spine_idref)
+            .expect("source chapter index was ensured");
+        settle_source_selectors(&mut target.locator, source_index)
     }
 
     /// The chapters a revision lays out, by spine position.
