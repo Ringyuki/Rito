@@ -30,7 +30,9 @@ export interface DisplaySurface {
    * that region as it always has. The drawing buffer only ever grows, and
    * starts at the screen's size: assigning a canvas's size reallocates the
    * buffer and makes the page wait for the GPU, which a window dragged
-   * through a new size every frame paid on every frame.
+   * through a new size every frame paid on every frame. Where a canvas
+   * cannot show part of its buffer at that scale (see `zoomsContent`), the
+   * buffer is the region.
    */
   setSize(cssWidth: number, cssHeight: number, dpr: number): void;
   /** Binds the canvas's own framebuffer and clears it. */
@@ -86,10 +88,13 @@ export function createDisplaySurface(canvas: HTMLCanvasElement): DisplaySurface 
   const compositor = createCompositor(gl);
   const restoration = listenForRestoration(canvas, compositor);
   const presentation = presentOnScreen(canvas);
-  // The canvas shows the bottom-left region of its drawing buffer as it
-  // is (see `setSize`).
-  canvas.style.objectFit = 'none';
-  canvas.style.objectPosition = 'left bottom';
+  const crops = zoomsContent();
+  if (crops) {
+    // The canvas shows the bottom-left region of its drawing buffer as it
+    // is (see `setSize`).
+    canvas.style.objectFit = 'none';
+    canvas.style.objectPosition = 'left bottom';
+  }
   let w = canvas.width;
   let h = canvas.height;
 
@@ -112,8 +117,14 @@ export function createDisplaySurface(canvas: HTMLCanvasElement): DisplaySurface 
     setSize(cssWidth: number, cssHeight: number, dpr: number): void {
       w = Math.round(cssWidth * dpr);
       h = Math.round(cssHeight * dpr);
-      growDrawingBuffer(canvas, w, h, dpr);
-      cropDrawingBuffer(canvas, cssWidth, cssHeight, dpr);
+      if (crops) {
+        growDrawingBuffer(canvas, w, h, dpr);
+        cropDrawingBuffer(canvas, cssWidth, cssHeight, dpr);
+      } else {
+        fitDrawingBuffer(canvas, w, h);
+        canvas.style.width = `${String(cssWidth)}px`;
+        canvas.style.height = `${String(cssHeight)}px`;
+      }
       presentation.paintedAt(dpr);
     },
     clear(): void {
@@ -127,6 +138,18 @@ export function createDisplaySurface(canvas: HTMLCanvasElement): DisplaySurface 
       h = 0;
     },
   };
+}
+
+/**
+ * Whether a canvas's `zoom` scales what it holds and not its box alone.
+ * Firefox leaves the pixels under `object-fit: none` at one CSS pixel each,
+ * so on a screen at 1.5x a page came out one and a half times its size and
+ * cut off by the box; before version 126 it has no `zoom` at all. Nothing a
+ * script measures tells: the box, and a canvas sized by its buffer, both
+ * come out zoomed. So this asks for Firefox, by a property only it has.
+ */
+function zoomsContent(): boolean {
+  return typeof CSS === 'undefined' || !CSS.supports('-moz-orient', 'inline');
 }
 
 /**
@@ -163,6 +186,12 @@ function growDrawingBuffer(
   const targetHeight = Math.max(height, Math.ceil((screenSize?.height ?? 0) * dpr));
   if (canvas.width < targetWidth) canvas.width = targetWidth;
   if (canvas.height < targetHeight) canvas.height = targetHeight;
+}
+
+/** Makes the drawing buffer `width` × `height`; a side that stays is not assigned. */
+function fitDrawingBuffer(canvas: HTMLCanvasElement, width: number, height: number): void {
+  if (canvas.width !== width) canvas.width = width;
+  if (canvas.height !== height) canvas.height = height;
 }
 
 /**
