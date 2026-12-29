@@ -1,4 +1,4 @@
-## Unreleased
+## 0.12.0 - 2026-12-29
 
 ### Books with faults a browser forgives open
 
