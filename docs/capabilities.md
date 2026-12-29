@@ -11,12 +11,20 @@ and paint items.
 - NAV and NCX tables of contents
 - chapters parsed on demand inside the runtime
 - embedded stylesheets, `@font-face` fonts, images and SVG covers
+- books with faults a browser forgives open and show what they have: a
+  linked stylesheet that is not there, a spine item the manifest does not
+  list, an archive footer that miscounts its entries
 
 ## XHTML
 
 - an immutable source tree whose nodes every later stage addresses by
   index
-- chapter body attributes and linked stylesheet discovery
+- a chapter that is not well-formed XML is read the way an HTML parser
+  reads it: attributes without a value or quotes, tags left open or
+  crossed, a stray `<`, an undeclared namespace prefix
+- chapter body attributes and stylesheet discovery: a document's preferred
+  stylesheet set applies, alternate ones do not, and `media` binds a sheet
+  to its medium
 - footnote asides and note anchors resolved before layout
 
 ## CSS and Style
@@ -51,6 +59,8 @@ projected into typed tables the layout crates read:
   tailoring, CJK punctuation compression (`text-spacing-trim`), greedy
   breaking, justification, letter and word spacing, `text-indent`,
   `white-space` preservation
+- text that asks not to wrap (`nowrap`, `pre`) stays on one line while the
+  line can hold it, and wraps where it would run off the page
 - inline boxes with backgrounds, padding, borders and margins; `super`
   and `sub` baseline shifts
 - inline-block atoms

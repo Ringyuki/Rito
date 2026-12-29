@@ -38,6 +38,8 @@ reason or fails the chapter closed; nothing is silently misplaced.
   shifted punctuation, ruby annotations run down beside their base and
   inline images keep their physical box
 - no automatic hyphenation (`hyphens: auto` is not implemented)
+- a table cell or float sized by text that asks not to wrap still takes
+  that text's whole width, past the page's edge if need be
 - one line breaker: greedy fill with the browser's break opportunities;
   there is no paragraph-optimal alternative
 

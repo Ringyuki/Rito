@@ -104,6 +104,27 @@ loads a new Reader.
 top and bottom, or `{ top, right, bottom, left }`, in CSS pixels; both pages of a
 spread take the same left and right margins. `updateLayout` takes the same forms.
 
+## Loading the engine ahead of a book
+
+The engine is a WebAssembly file of about 14 MB (5 MB compressed), the largest
+file a reader loads. `preloadReaderRuntime()` loads the reader's code and the
+engine before the first book needs them; `createReader()` waits for whatever is
+left. Start it beside the book's own download rather than ahead of it, and show
+its progress when the reader has to wait:
+
+```ts
+import { preloadReaderRuntime } from '@ritojs/core';
+
+const engine = preloadReaderRuntime({
+  onProgress: ({ loaded, total }) => showEngineProgress(loaded / total),
+});
+const [book] = await Promise.all([downloadBook(), engine]);
+```
+
+A download that breaks, or brings nothing for 15 seconds, is started over up to
+three times, and `loaded` with it. The promise rejects when the engine could not
+be loaded; opening a book tries again.
+
 ## `Reader`
 
 ### Render / layout
