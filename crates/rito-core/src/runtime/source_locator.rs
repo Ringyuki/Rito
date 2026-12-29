@@ -10,6 +10,7 @@ mod annotation;
 mod href;
 mod index;
 mod projection;
+mod range_ends;
 mod settle;
 mod toc;
 mod types;
@@ -381,6 +382,7 @@ impl RuntimeDocument {
             .source_range
             .clone()
             .expect("exact source range request installs a sourceRange");
+        let source_range = range_ends::onto_text(source_index, source_range);
         let start = require_source_point_offset(source_index, &source_range.start)?;
         let end = require_source_point_offset(source_index, &source_range.end)?;
         let flow_text = super::chapter_text::flow_text(&source_index.text, start, end)

@@ -21,6 +21,14 @@ application changes that: `p, p * { text-wrap-mode: wrap !important }` wraps
 the paragraphs of a book that asked for `white-space: nowrap`, which otherwise
 run off the page as they do in a browser.
 
+### Highlights that take white space show
+
+`exactSourceRange` answers with rects whatever white space a range takes. One
+that ended where the next paragraph starts (a whole paragraph selected in a
+book that writes each on lines of its own), began at the end of the one
+before, or crossed an element with spaces of its own beside the text's was
+`unavailable`, or `pending` for good, so a stored highlight never showed.
+
 ### Releasing pages of a closing session
 
 `releaseArtifact` on a session that is closing does nothing: the session lets
