@@ -172,6 +172,10 @@ pub struct BreakerState {
     prev_boundary: Option<PrevBoundaryState>,
     /// Saved breaker state for the last emergency line-breaking opportunity
     emergency_boundary: Option<PrevBoundaryState>,
+    /// Rito: saved breaker state for the last opportunity `nowrap` text
+    /// gave up. A page has no overflow to scroll to, so text that would run
+    /// past its line with nowhere else to break breaks here.
+    nowrap_boundary: Option<PrevBoundaryState>,
     /// Rito: the breaker state before the open tags met since the last
     /// cluster, where a break the next cluster allows is taken.
     open_tag_boundary: Option<PrevBoundaryState>,
@@ -193,6 +197,7 @@ impl Default for BreakerState {
             line: LineState::default(),
             prev_boundary: None,
             emergency_boundary: None,
+            nowrap_boundary: None,
             open_tag_boundary: None,
         }
     }
@@ -408,6 +413,7 @@ impl<'a, B: Brush> BreakLines<'a, B> {
         self.state.line.running_line_height = 0.;
         self.state.prev_boundary = None;
         self.state.emergency_boundary = None;
+        self.state.nowrap_boundary = None;
         self.state.open_tag_boundary = None;
 
         self.finish_line(self.lines.lines.len() - 1, line_height);
@@ -653,7 +659,25 @@ impl<'a, B: Brush> BreakLines<'a, B> {
 
                     // If the box fits on the current line (or we are at the start of the current line)
                     // then simply move on to the next item
-                    if box_fits || self.state.line.text_wrap_mode != TextWrapMode::Wrap {
+                    // Rito: among `nowrap` content a box that does not fit
+                    // stays on the line only when the line can end nowhere.
+                    let nowrap = self.state.line.text_wrap_mode != TextWrapMode::Wrap;
+                    let given_up = (!box_fits && nowrap)
+                        .then(|| {
+                            let state = &mut self.state;
+                            state.prev_boundary.take().or(state.nowrap_boundary.take())
+                        })
+                        .flatten();
+                    if let Some(boundary) = given_up {
+                        self.state.reset_to(boundary);
+                        self.fit.0 = self.state.line.x;
+                        return self.start_new_line(
+                            BreakReason::Regular,
+                            max_advance,
+                            line_indent,
+                        );
+                    }
+                    if box_fits || nowrap {
                         // println!("BOX FITS");
 
                         self.state
@@ -785,6 +809,21 @@ impl<'a, B: Brush> BreakLines<'a, B> {
                                     }
                                 }
                             }
+                        } else if boundary == Boundary::Line {
+                            if !is_ligature_continuation {
+                                let before =
+                                    open_tag.unwrap_or_else(|| self.state.boundary_here());
+                                if before.state.x != 0.0
+                                    && line_end_fits(
+                                        &self.layout.data,
+                                        &mut self.fit,
+                                        &before.state,
+                                        max_advance,
+                                    )
+                                {
+                                    self.state.nowrap_boundary = Some(before);
+                                }
+                            }
                         } else if
                         // This text can contribute "emergency" line breaks.
                         style.overflow_wrap != OverflowWrap::Normal && !is_ligature_continuation
@@ -860,7 +899,11 @@ impl<'a, B: Brush> BreakLines<'a, B> {
                                 &self.state.line,
                                 max_advance,
                             ) || self.state.prev_boundary.is_none();
-                            if hangs && text_wrap_mode == TextWrapMode::Wrap && reshaped_fits {
+                            // Rito: past `nowrap` text it hangs only when the
+                            // line has no other opportunity to end at.
+                            let ends_line = text_wrap_mode == TextWrapMode::Wrap
+                                || self.state.prev_boundary.is_none();
+                            if hangs && ends_line && reshaped_fits {
                                 if max_height_exceeded {
                                     return self.max_height_break_data(line_height);
                                 }
@@ -880,6 +923,16 @@ impl<'a, B: Brush> BreakLines<'a, B> {
                                 // Rito: the content after the opportunity goes
                                 // to the next line however much of it fit; the
                                 // line keeps what fit up to the opportunity.
+                                self.fit.0 = self.state.line.x;
+                                return self.start_new_line(
+                                    BreakReason::Regular,
+                                    max_advance,
+                                    line_indent,
+                                );
+                            }
+                            // Case (Rito): `nowrap` text gave up an opportunity in the current line
+                            else if let Some(given_up) = self.state.nowrap_boundary.take() {
+                                self.state.reset_to(given_up);
                                 self.fit.0 = self.state.line.x;
                                 return self.start_new_line(
                                     BreakReason::Regular,
