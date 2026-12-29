@@ -7,6 +7,8 @@ const ZIP64_END_OF_CENTRAL_DIRECTORY_SIGNATURE: u32 = 0x0606_4b50;
 const ZIP64_END_OF_CENTRAL_DIRECTORY_LOCATOR_SIGNATURE: u32 = 0x0706_4b50;
 const CENTRAL_DIRECTORY_ENTRY_SIGNATURE: u32 = 0x0201_4b50;
 const END_OF_CENTRAL_DIRECTORY_BYTES: usize = 22;
+/// Where the footer stores its count of the entries on this disk.
+pub(super) const DISK_ENTRY_COUNT_OFFSET: usize = 8;
 const MAX_ZIP_COMMENT_BYTES: usize = u16::MAX as usize;
 const CENTRAL_DIRECTORY_ENTRY_HEADER_BYTES: usize = 46;
 const ZIP64_SENTINEL_U16: u16 = u16::MAX;
@@ -89,9 +91,13 @@ fn find_central_directory(bytes: &[u8]) -> EpubResult<CentralDirectory> {
         .ok_or_else(|| EpubError::new("Invalid EPUB ZIP end of central directory"))?;
     let disk = read_u16(bytes, eocd_offset + 4);
     let central_directory_disk = read_u16(bytes, eocd_offset + 6);
-    let disk_entry_count = read_u16(bytes, eocd_offset + 8);
+    // The disk numbers say whether the archive is split. An archive in one
+    // piece holds every entry on its one disk, so the count of entries on
+    // this disk says nothing the total does not: some EPUB writers store
+    // twice the total there. The total is checked against the directory
+    // itself, entry by entry.
     let entry_count = read_u16(bytes, eocd_offset + 10);
-    if disk != 0 || central_directory_disk != 0 || disk_entry_count != entry_count {
+    if disk != 0 || central_directory_disk != 0 {
         return Err(EpubError::new(
             "Multi-disk EPUB ZIP archives are unsupported",
         ));

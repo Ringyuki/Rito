@@ -17,7 +17,7 @@ use crate::{epub::StylesheetSourceLedger, xhtml::AuthorStylesheetSource};
 
 use super::{
     stylo_sources::{
-        select_stylo_sources, validate_stylo_source_arena, StyloSourceRejection,
+        select_stylo_sources, validate_stylo_source_arena, ReservedPropertyNamed,
         StyloSourceSelection,
     },
     ChapterStyleOptions, CssColorScheme, CssViewport,
@@ -62,8 +62,8 @@ pub(crate) enum StyleBackendError {
     MissingSourceArena,
     MissingBodySourceNodeId,
     UnsupportedConfiguration(&'static str),
-    SourceSelection(StyloSourceRejection),
-    SourceArena(StyloSourceRejection),
+    SourceSelection(ReservedPropertyNamed),
+    SourceArena(ReservedPropertyNamed),
     InvalidViewport(&'static str),
     DocumentConstruction(StyleError),
     CascadeOrProjection(StyleError),
@@ -170,9 +170,9 @@ fn try_resolve_with_stylo(
 }
 
 /// What a chapter's sources must pass before Stylo runs: a canonical source
-/// topology with a body, stylesheets that select (every linked stylesheet
-/// found in the package), and `style` attributes that validate. None of it depends on
-/// the viewport or the fonts.
+/// topology with a body, and CSS (in its stylesheets and its `style`
+/// attributes) that names no reserved property. None of it depends on the
+/// viewport or the fonts.
 pub(crate) fn select_prepared_chapter_sources<'a>(
     input: &PreparedStyleChapterInput<'a>,
 ) -> Result<(&'a Arc<SourceArena>, StyloSourceSelection), StyleBackendError> {

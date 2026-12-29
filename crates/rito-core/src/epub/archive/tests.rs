@@ -300,6 +300,23 @@ fn replace_entry_path(bytes: &mut [u8], from: &[u8], to: &[u8]) {
     assert!(replaced > 0, "placeholder path exists in the fixture");
 }
 
+#[test]
+fn the_count_of_entries_on_this_disk_does_not_split_an_archive() {
+    let mut bytes = fixture_zip(&[("one.txt", b"first"), ("two.txt", b"second")]);
+    let eocd = bytes.len() - 22;
+    assert_eq!(bytes[eocd..eocd + 4], 0x0605_4b50_u32.to_le_bytes());
+    // Some EPUB writers store twice the total here.
+    bytes[eocd + 8..eocd + 10].copy_from_slice(&4_u16.to_le_bytes());
+    let mut archive = EpubArchive::new(&bytes).expect("archive opens");
+    assert_eq!(archive.file_entries().len(), 2);
+    assert_eq!(archive.read_text("two.txt").expect("reads"), "second");
+
+    // The disk numbers do.
+    bytes[eocd + 4..eocd + 6].copy_from_slice(&1_u16.to_le_bytes());
+    let error = EpubArchive::new(&bytes).err().expect("a split archive");
+    assert!(error.message().contains("Multi-disk"), "{error}");
+}
+
 fn fixture_zip(entries: &[(&str, &[u8])]) -> Vec<u8> {
     let mut writer = ZipWriter::new(Cursor::new(Vec::new()));
     let options: FileOptions<'_, ()> = FileOptions::default();

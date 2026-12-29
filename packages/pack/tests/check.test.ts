@@ -17,9 +17,12 @@ describe('checkPublication', () => {
     expect(check.readable ? '' : check.error).toContain('OPS/chapter-2.xhtml');
   });
 
-  it('fails a book whose chapter links a stylesheet the archive lacks', async () => {
+  it('reads a chapter without the stylesheet it links when the archive lacks it, and says so', async () => {
     const check = await pack.checkPublication(book({ 'style.css': undefined }));
-    expect(check.readable ? '' : check.error).toContain('ExternalStylesheetMissing');
+    expect(check).toEqual({
+      readable: true,
+      problems: [{ path: 'OPS/style.css', message: MISSING }],
+    });
   });
 
   it('reads a chapter that does not parse as empty, and says so', async () => {

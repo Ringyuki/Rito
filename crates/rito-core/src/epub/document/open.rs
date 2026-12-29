@@ -139,15 +139,33 @@ impl OpenedPublication {
     }
 }
 
+/// The package document as the archive stores it, with its path.
+pub(crate) fn read_package(
+    archive: &mut PublicationReader<'_>,
+) -> EpubResult<(String, PackageDocument)> {
+    let container_xml = archive.read_text(super::super::CONTAINER_PATH)?;
+    let rootfile_path = join_epub_href("", &parser::parse_container(&container_xml)?);
+    let package = parser::parse_package_document(&archive.read_text(&rootfile_path)?)?;
+    Ok((rootfile_path, package))
+}
+
 pub(crate) fn open_from_reader(
     archive: &mut PublicationReader<'_>,
     chapter_loading: ChapterLoading,
 ) -> EpubResult<OpenedPublication> {
-    let container_xml = archive.read_text(super::super::CONTAINER_PATH)?;
-    let rootfile_path = join_epub_href("", &parser::parse_container(&container_xml)?);
-    let opf_xml = archive.read_text(&rootfile_path)?;
-    let mut package = parser::parse_package_document(&opf_xml)?;
+    let (rootfile_path, mut package) = read_package(archive)?;
     let opf_dir = opf_dir(&rootfile_path);
+    // A spine item the manifest does not list names no document to read.
+    let spine_items = package.spine.len();
+    let manifest = &package.manifest;
+    package
+        .spine
+        .retain(|item| manifest.iter().any(|listed| listed.id == item.idref));
+    if package.spine.is_empty() && spine_items > 0 {
+        return Err(EpubError::new(
+            "no spine item is listed in the package manifest",
+        ));
+    }
 
     package.toc = toc::load_toc(archive, &package, opf_dir);
     let stylesheets = load_text_resources(archive, &package, opf_dir);

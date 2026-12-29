@@ -6,12 +6,18 @@
 //! and `style` attributes. The cascade and layout depend on the reading
 //! device's fonts and page size, so they are not run.
 
+use std::collections::BTreeSet;
+
 use super::{
-    check_chapter_style_sources, is_external_href, join_epub_href, open_runtime_document,
-    parsed_loaded_chapter_source, prepare_loaded_document_base, EpubResult, LoadedEpubDocument,
-    ParsedLoadedChapterSource,
+    archive::EpubArchive, check_chapter_style_sources, document::read_package, is_external_href,
+    join_epub_href, open_runtime_document, parsed_loaded_chapter_source,
+    prepare_loaded_document_base, reader::PublicationReader, EpubResult, LoadedEpubDocument,
+    ParsedLoadedChapterSource, StylesheetSourceLedger,
 };
-use crate::resources::{is_font_media_type, is_image_media_type};
+use crate::{
+    resources::{is_font_media_type, is_image_media_type},
+    style::missing_linked_stylesheets,
+};
 
 /// A file the reader shows degraded instead of failing the book.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -38,13 +44,64 @@ pub fn check_publication(epub: &[u8]) -> EpubResult<Vec<PublicationProblem>> {
     for chapter in &chapters {
         check_chapter_style_sources(&ledger, chapter)?;
     }
-    let mut problems = missing_resources(&document);
+    let mut problems = unlisted_spine_items(epub)?;
+    problems.extend(missing_resources(&document));
+    problems.extend(unknown_stylesheets(&document, &ledger, &chapters));
     problems.extend(
         chapters
             .iter()
             .filter_map(|chapter| empty_chapter(&document, chapter)),
     );
     Ok(problems)
+}
+
+/// Spine items the manifest does not list, which the reader passes over.
+fn unlisted_spine_items(epub: &[u8]) -> EpubResult<Vec<PublicationProblem>> {
+    let mut archive = PublicationReader::Archive(EpubArchive::new(epub)?);
+    let (rootfile_path, package) = read_package(&mut archive)?;
+    Ok(package
+        .spine
+        .iter()
+        .filter(|item| package.manifest_item(&item.idref).is_none())
+        .map(|item| PublicationProblem {
+            path: rootfile_path.clone(),
+            message: format!(
+                "the spine names {:?}, which the manifest does not list",
+                item.idref
+            ),
+        })
+        .collect())
+}
+
+/// Stylesheets a chapter links that the package does not list, each once:
+/// the chapter shows without them.
+fn unknown_stylesheets(
+    document: &LoadedEpubDocument,
+    ledger: &StylesheetSourceLedger,
+    chapters: &[ParsedLoadedChapterSource],
+) -> Vec<PublicationProblem> {
+    let mut seen = document
+        .package
+        .manifest
+        .iter()
+        .map(|item| join_epub_href(document.opf_dir(), &item.href))
+        .collect::<BTreeSet<_>>();
+    chapters
+        .iter()
+        .flat_map(|chapter| {
+            missing_linked_stylesheets(
+                ledger,
+                &chapter.source.href,
+                &chapter.parsed.author_stylesheets,
+            )
+        })
+        .map(|href| join_epub_href(document.opf_dir(), &href))
+        .filter(|path| seen.insert(path.clone()))
+        .map(|path| PublicationProblem {
+            path,
+            message: "linked by a chapter but not listed in the package".to_owned(),
+        })
+        .collect()
 }
 
 /// Stylesheets, fonts and images the package lists that opening skipped

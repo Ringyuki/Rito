@@ -581,80 +581,84 @@ fn has_any_attribute(attributes: &ElementAttributes) -> bool {
         || attributes.style.is_some()
 }
 
+/// The stylesheets a browser applies to the document as it opens, in
+/// document order (HTML, "link type stylesheet" and "the style element";
+/// CSSOM, "add a CSS style sheet"). A link that is disabled or of another
+/// type than CSS is never loaded. Titled sheets form sets, of which only
+/// the preferred one applies: the one the first titled sheet that is no
+/// alternate names. An alternate set waits for a reader to choose it.
 fn extract_author_stylesheets(document: Node<'_>) -> Vec<super::AuthorStylesheetSource> {
-    document
-        .descendants()
-        .filter_map(|node| {
-            if has_tag(&node, "link")
-                && node.attribute("rel").is_some_and(|rel| {
-                    rel.split_whitespace()
-                        .any(|token| token.eq_ignore_ascii_case("stylesheet"))
-                })
-            {
-                return node.attribute("href").map(|href| {
-                    super::AuthorStylesheetSource::External {
-                        source_node_id: node.id,
-                        href: href.to_owned(),
-                        selection_issues: stylesheet_selection_issues(node, true),
-                        media_environment_issues: stylesheet_media_environment_issues(node, true),
-                    }
-                });
+    let mut preferred_set = None;
+    let mut sheets = Vec::new();
+    for node in document.descendants() {
+        let Some(sheet) = author_stylesheet(node) else {
+            continue;
+        };
+        let alternate = has_tag(&node, "link") && rel_names(node, "alternate");
+        match node.attribute("title").filter(|title| !title.is_empty()) {
+            None if alternate => continue,
+            None => {}
+            Some(title) => {
+                if !alternate && preferred_set.is_none() {
+                    preferred_set = Some(title);
+                }
+                if preferred_set != Some(title) {
+                    continue;
+                }
             }
-            if !has_tag(&node, "style") {
-                return None;
-            }
-            let css = node
-                .descendants()
-                .filter(|descendant| descendant.is_text())
-                .filter_map(|descendant| descendant.text())
-                .collect::<String>();
-            let css = css.trim();
-            (!css.is_empty()).then(|| super::AuthorStylesheetSource::Embedded {
-                source_node_id: node.id,
-                css: css.to_owned(),
-                selection_issues: stylesheet_selection_issues(node, false),
-                media_environment_issues: stylesheet_media_environment_issues(node, false),
-            })
-        })
-        .collect()
-}
-
-fn stylesheet_selection_issues(node: Node<'_>, is_link: bool) -> Vec<String> {
-    let mut issues = Vec::new();
-    let kind = if is_link { "link" } else { "style" };
-    if is_link
-        && node.attribute("rel").is_some_and(|rel| {
-            rel.split_whitespace()
-                .any(|token| token.eq_ignore_ascii_case("alternate"))
-        })
-    {
-        issues.push("alternate stylesheet activation is not modeled".to_owned());
-    }
-    if node.attribute("disabled").is_some() {
-        issues.push(format!("{kind} disabled state is not modeled"));
-    }
-    if let Some(content_type) = node.attribute("type").map(str::trim) {
-        if !content_type.is_empty() && !content_type.eq_ignore_ascii_case("text/css") {
-            issues.push(format!("{kind} stylesheet type is not CSS: {content_type}"));
         }
+        sheets.push(sheet);
     }
-    if !is_link && node.attribute("scoped").is_some() {
-        issues.push("scoped style applicability is not modeled".to_owned());
-    }
-    issues
+    sheets
 }
 
-fn stylesheet_media_environment_issues(node: Node<'_>, is_link: bool) -> Vec<String> {
-    let kind = if is_link { "link" } else { "style" };
-    node.attribute("media")
+/// The stylesheet a `<link>` or `<style>` element brings, if it brings one.
+fn author_stylesheet(node: Node<'_>) -> Option<super::AuthorStylesheetSource> {
+    let content_type = node.attribute("type").unwrap_or_default();
+    let media = node
+        .attribute("media")
         .map(str::trim)
-        .filter(|media| !media.is_empty() && !media.eq_ignore_ascii_case("all"))
-        .map(|media| {
-            vec![format!(
-                "{kind} media applicability is not modeled: {media}"
-            )]
-        })
         .unwrap_or_default()
+        .to_owned();
+    if has_tag(&node, "link") {
+        // The type is a MIME type here, which may carry parameters.
+        let essence = content_type.split(';').next().unwrap_or_default().trim();
+        if !rel_names(node, "stylesheet")
+            || node.attribute("disabled").is_some()
+            || !(essence.is_empty() || essence.eq_ignore_ascii_case("text/css"))
+        {
+            return None;
+        }
+        return Some(super::AuthorStylesheetSource::External {
+            source_node_id: node.id,
+            href: node.attribute("href")?.to_owned(),
+            media,
+        });
+    }
+    if !has_tag(&node, "style")
+        || !(content_type.is_empty() || content_type.eq_ignore_ascii_case("text/css"))
+    {
+        return None;
+    }
+    let css = node
+        .descendants()
+        .filter(|descendant| descendant.is_text())
+        .filter_map(|descendant| descendant.text())
+        .collect::<String>();
+    let css = css.trim();
+    (!css.is_empty()).then(|| super::AuthorStylesheetSource::Embedded {
+        source_node_id: node.id,
+        css: css.to_owned(),
+        media,
+    })
+}
+
+/// Whether the element's `rel` lists `keyword`.
+fn rel_names(node: Node<'_>, keyword: &str) -> bool {
+    node.attribute("rel").is_some_and(|rel| {
+        rel.split_ascii_whitespace()
+            .any(|token| token.eq_ignore_ascii_case(keyword))
+    })
 }
 
 fn text_node(content: String, node_path: Vec<usize>, source_node_id: NodeId) -> DocumentNode {
@@ -926,6 +930,70 @@ mod tests {
             })
             .collect::<Vec<_>>();
         assert!(node_ids.windows(2).all(|pair| pair[0] < pair[1]));
+    }
+
+    fn applied(head: &str) -> Vec<String> {
+        parse_xhtml(&format!("<html><head>{head}</head><body/></html>"))
+            .expect("xhtml")
+            .author_stylesheets
+            .into_iter()
+            .map(|source| match source {
+                AuthorStylesheetSource::External { href, media, .. } => format!("{href}|{media}"),
+                AuthorStylesheetSource::Embedded { css, media, .. } => format!("{css}|{media}"),
+            })
+            .collect()
+    }
+
+    #[test]
+    fn only_the_preferred_set_of_titled_stylesheets_applies() {
+        // How Japanese publishers ship a horizontal and a vertical style.
+        assert_eq!(
+            applied(
+                r#"<link rel="stylesheet" href="common.css"/>
+                <link rel="stylesheet" href="h.css" title="横組" class="horizontal"/>
+                <link rel="alternate stylesheet" href="v.css" title="縦組" class="vertical"/>
+                <link rel="stylesheet" href="other.css" title="other"/>
+                <style title="横組">p {}</style>
+                <style title="縦組">b {}</style>"#
+            ),
+            ["common.css|", "h.css|", "p {}|"]
+        );
+        // An alternate names no preferred set, and one without a title is
+        // never loaded.
+        assert_eq!(
+            applied(
+                r#"<link rel="Alternate StyleSheet" href="v.css" title="v"/>
+                <link rel="alternate stylesheet" href="untitled.css"/>
+                <link rel="stylesheet" href="h.css" title="h"/>"#
+            ),
+            ["h.css|"]
+        );
+    }
+
+    #[test]
+    fn a_link_that_is_disabled_or_not_css_brings_no_stylesheet() {
+        assert_eq!(
+            applied(
+                r#"<link rel="stylesheet" href="off.css" disabled="disabled"/>
+                <link rel="stylesheet" href="xsl.xsl" type="text/xsl"/>
+                <link rel="stylesheet" href="plain.css" type="text/css; charset=utf-8"/>
+                <link rel="stylesheet" type="text/css"/>
+                <style type="text/less">p {}</style>
+                <style type="text/css" scoped="scoped">b {}</style>"#
+            ),
+            ["plain.css|", "b {}|"]
+        );
+    }
+
+    #[test]
+    fn a_stylesheet_keeps_the_medium_it_is_bound_to() {
+        assert_eq!(
+            applied(
+                r#"<link rel="stylesheet" href="print.css" media=" print "/>
+                <style media="(min-width: 600px)">p {}</style>"#
+            ),
+            ["print.css|print", "p {}|(min-width: 600px)"]
+        );
     }
 
     #[test]

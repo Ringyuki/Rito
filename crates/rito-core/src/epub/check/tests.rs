@@ -136,16 +136,55 @@ fn listed_files_missing_from_the_archive_are_problems_not_failures() {
 }
 
 #[test]
-fn a_linked_stylesheet_missing_from_the_archive_fails_the_book_as_styling_does() {
+fn a_linked_stylesheet_the_book_lacks_is_a_problem_not_a_failure() {
+    let missing = "listed in the package but not readable from the archive";
     let epub = book(&[("style.css", None)]);
-    let error = check_publication(&epub).expect_err("unreadable");
-    assert!(
-        error.message().contains("ExternalStylesheetMissing"),
-        "{}",
-        error.message()
+    assert_eq!(
+        check_publication(&epub),
+        Ok(vec![problem("OPS/style.css", missing)])
     );
-    let reader = reader_verdict(&epub).expect_err("the reader fails too");
-    assert!(reader.contains(error.message()), "{reader}");
+    assert_eq!(reader_verdict(&epub), Ok(()));
+
+    let unknown: &[u8] = br#"<html xmlns="http://www.w3.org/1999/xhtml"><head><link rel="stylesheet" href="Styles/toc.css"/></head><body><p>A chapter.</p></body></html>"#;
+    let epub = book(&[
+        ("chapter-1.xhtml", Some(unknown)),
+        ("chapter-2.xhtml", Some(unknown)),
+    ]);
+    assert_eq!(
+        check_publication(&epub),
+        Ok(vec![problem(
+            "OPS/Styles/toc.css",
+            "linked by a chapter but not listed in the package"
+        )])
+    );
+    assert_eq!(reader_verdict(&epub), Ok(()));
+}
+
+#[test]
+fn css_written_for_other_readers_does_not_fail_the_book() {
+    let epub = book(&[
+        (
+            "style.css",
+            Some(
+                r#"@font-face { font-family: "\@宋体"; panose-1: 2 1 6 0 3 1 1 1 1 1 }
+                .contbg { background-image: url(\1Images/contbg.jpg) }"#
+                    .as_bytes(),
+            ),
+        ),
+        (
+            "chapter-2.xhtml",
+            Some(
+                r#"<html xmlns="http://www.w3.org/1999/xhtml"><head>
+                <link rel="stylesheet" href="style.css" title="横組"/>
+                <link rel="alternate stylesheet" href="vertical.css" title="縦組"/>
+                <link rel="stylesheet" href="style.css" media="print"/>
+                </head><body><p>A chapter.</p></body></html>"#
+                    .as_bytes(),
+            ),
+        ),
+    ]);
+    assert_eq!(check_publication(&epub), Ok(Vec::new()));
+    assert_eq!(reader_verdict(&epub), Ok(()));
 }
 
 #[test]

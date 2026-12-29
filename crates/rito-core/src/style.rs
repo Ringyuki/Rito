@@ -15,6 +15,7 @@ pub(crate) use paint_values::{
     background_position_axis, background_publication_href, background_repeat, background_size,
     paint_color, serialize_font_families,
 };
+pub(crate) use stylo_sources::missing_linked_stylesheets;
 
 /// The CSS viewport a chapter cascades against: one page's content box, in
 /// CSS pixels, at the device pixel ratio and colour scheme the media queries

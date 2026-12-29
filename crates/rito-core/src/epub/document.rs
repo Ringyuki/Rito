@@ -18,6 +18,7 @@ use archive_source::ArchiveResourceKind;
 pub use archive_source::LoadedArchiveSource;
 pub(crate) use archive_source::PublicationStorage;
 pub(crate) use chapter_scan::ChapterSourceScanSession;
+pub(crate) use open::read_package;
 
 pub use open::{
     open_document, open_runtime_document, open_runtime_document_from_shards,

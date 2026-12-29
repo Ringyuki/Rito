@@ -165,17 +165,29 @@ fn rejects_missing_spine_chapter() {
 }
 
 #[test]
-fn rejects_spine_idrefs_missing_from_the_manifest() {
+fn a_spine_that_names_no_listed_item_fails_the_book() {
     let bytes = fixture_epub_with_entries(true, true, "missing-chapter");
-    let eager = open_document(&bytes).expect_err("eager open rejects dangling spine idref");
-    let runtime =
-        open_runtime_document_owned(bytes).expect_err("runtime open rejects dangling spine idref");
+    let eager = open_document(&bytes).expect_err("nothing to read");
+    let runtime = open_runtime_document_owned(bytes).expect_err("nothing to read");
 
     for error in [eager, runtime] {
         assert_eq!(
             error.message(),
-            "spine idref is missing from manifest: missing-chapter"
+            "no spine item is listed in the package manifest"
         );
+    }
+}
+
+#[test]
+fn a_spine_item_the_manifest_does_not_list_is_passed_over() {
+    let bytes = fixture_epub_with_entries(true, true, r#"nowhere"/><itemref idref="chapter"#);
+    for document in [
+        open_document(&bytes).expect("the listed chapter opens"),
+        open_runtime_document_owned(bytes).expect("the listed chapter opens"),
+    ] {
+        assert_eq!(document.package.spine.len(), 1);
+        assert_eq!(document.chapters.len(), 1);
+        assert_eq!(document.chapters[0].idref, "chapter");
     }
 }
 
