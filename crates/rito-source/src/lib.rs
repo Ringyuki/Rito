@@ -8,6 +8,7 @@
 
 mod error;
 mod normalizer;
+mod recovery;
 mod scan;
 mod tree;
 

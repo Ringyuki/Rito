@@ -70,12 +70,24 @@ fn undeclared_entity_chapter_parses_with_the_reference_rendered_literally() {
 }
 
 #[test]
+fn a_tag_left_unterminated_costs_the_chapter_no_text() {
+    let prepared = parse_loaded_chapter_source(&chapter(
+        "<html><body><p>a <b broken</p><p>b</p></body></html>",
+    ));
+
+    let arena = prepared.source_arena.as_ref().expect("the chapter parses");
+    let text = arena
+        .iter()
+        .filter_map(|(_, node)| node.as_text())
+        .collect::<String>();
+    assert_eq!(text, "a b");
+    assert!(prepared.parsed.warnings.is_empty());
+}
+
+#[test]
 fn unparseable_chapter_still_degrades_to_the_warning_fallback() {
-    // An unterminated tag (no closing `>`) is beyond both
-    // character-level repair and the tag-pairing recovery (unclosed
-    // ELEMENTS now close implicitly, the way a browser recovers).
-    let prepared =
-        parse_loaded_chapter_source(&chapter("<html><body><p>a <b broken</p></body></html>"));
+    // Text with no element around it is no document to recover.
+    let prepared = parse_loaded_chapter_source(&chapter("not markup <<<"));
 
     assert!(prepared.source_arena.is_none());
     assert!(prepared.parsed.nodes.is_empty());

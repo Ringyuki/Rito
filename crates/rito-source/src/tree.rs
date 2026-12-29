@@ -1,5 +1,6 @@
 use crate::{
-    normalizer::{max_element_depth, normalize_xhtml_source, repair_mismatched_tags},
+    normalizer::{max_element_depth, normalize_xhtml_source},
+    recovery::recover_markup,
     SourceError,
 };
 
@@ -118,34 +119,12 @@ impl SourceArena {
     /// type declarations, then strictly parses one bounded XML/XHTML source.
     /// DTD entity expansion is disabled.
     ///
-    /// A source the strict parse rejects gets ONE recovery attempt with
-    /// mismatched tags repaired the way a browser's HTML parser recovers
-    /// (implicit closes, orphan closes dropped) — a malformed calibre
-    /// chapter must still lay instead of vanishing from the book
-    /// (measured: an unclosed `<div>` emptied a whole short story while
-    /// every browser-based reader shows it).
+    /// A source the strict parse rejects is read once more the way an HTML
+    /// parser reads it: a chapter with one malformed tag still lays out
+    /// instead of vanishing from the book. The error of a source neither
+    /// reading accepts is the strict one.
     pub fn from_xhtml(source: &str) -> Result<Self, SourceError> {
-        let normalized = normalize_xhtml_source(source);
-        validate_source_depth(normalized.as_ref())?;
-        match Self::parse_normalized(normalized.as_ref()) {
-            Ok(arena) => Ok(arena),
-            Err(strict_error) => match repair_mismatched_tags(normalized.as_ref()) {
-                Some(repaired) => Self::parse_normalized(&repaired).map_err(|_| strict_error),
-                None => Err(strict_error),
-            },
-        }
-    }
-
-    fn parse_normalized(normalized: &str) -> Result<Self, SourceError> {
-        let document = roxmltree::Document::parse_with_options(
-            normalized,
-            roxmltree::ParsingOptions {
-                allow_dtd: false,
-                nodes_limit: MAX_SOURCE_NODES,
-            },
-        )
-        .map_err(map_parse_error)?;
-        Self::build(&document)
+        with_xhtml_document(source, Self::build)
     }
 
     fn build(document: &roxmltree::Document<'_>) -> Result<Self, SourceError> {
@@ -375,7 +354,38 @@ fn qname(namespace: Option<&str>, local_name: &str) -> QName {
     }
 }
 
-pub(crate) fn map_parse_error(error: roxmltree::Error) -> SourceError {
+/// Parses `source` as [`SourceArena::from_xhtml`] does and hands the XML
+/// document to `read`.
+pub(crate) fn with_xhtml_document<T>(
+    source: &str,
+    read: impl FnOnce(&roxmltree::Document<'_>) -> Result<T, SourceError>,
+) -> Result<T, SourceError> {
+    let normalized = normalize_xhtml_source(source);
+    validate_source_depth(normalized.as_ref())?;
+    let strict_error = match parse_document(normalized.as_ref()) {
+        Ok(document) => return read(&document),
+        Err(error) => error,
+    };
+    let recovered = recover_markup(normalized.as_ref());
+    validate_source_depth(&recovered)?;
+    match parse_document(&recovered) {
+        Ok(document) => read(&document),
+        Err(_) => Err(strict_error),
+    }
+}
+
+fn parse_document(source: &str) -> Result<roxmltree::Document<'_>, SourceError> {
+    roxmltree::Document::parse_with_options(
+        source,
+        roxmltree::ParsingOptions {
+            allow_dtd: false,
+            nodes_limit: MAX_SOURCE_NODES,
+        },
+    )
+    .map_err(map_parse_error)
+}
+
+fn map_parse_error(error: roxmltree::Error) -> SourceError {
     match error {
         roxmltree::Error::NodesLimitReached => SourceError::TooManyNodes,
         error => SourceError::InvalidXml(error.to_string()),

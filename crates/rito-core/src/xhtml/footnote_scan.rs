@@ -319,7 +319,7 @@ mod tests {
     #[test]
     fn rejects_malformed_source_without_returning_partial_hints() {
         assert!(scan_epub_type_attribute_hints(
-            r##"<html xmlns:epub="http://www.idpf.org/2007/ops"><body><a epub:type="noteref" href="#n"></body></html>"##
+            r##"<a xmlns:epub="http://www.idpf.org/2007/ops" epub:type="noteref" href="#n"/><a/>"##
         )
         .is_err());
     }
