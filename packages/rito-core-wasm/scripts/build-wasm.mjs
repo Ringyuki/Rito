@@ -1,10 +1,12 @@
 import { spawnSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
-import { copyFile, mkdir, rm, writeFile } from 'node:fs/promises';
+import { copyFile, mkdir, rm, stat, writeFile } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 import {
+  ENGINE_FILE_DECLARATION,
+  engineFileExport,
   readerSessionRuntimeExports,
   runtimeModules,
   sharedDeclarations,
@@ -49,12 +51,14 @@ const declarations = await sharedDeclarations((path) =>
   pathToFileURL(resolve(packageRoot, `src/${path}`)),
 );
 const runtimeExports = readerSessionRuntimeExports();
+const engine = await stat(resolve(dist, 'rito_wasm_bg.wasm'));
 await writeFile(resolve(dist, 'decoder.mjs'), [...runtimeExports, ''].join('\n'));
 await writeFile(
   resolve(dist, 'index.mjs'),
   [
     "export { default as initRitoCoreWasm, initSync as initRitoCoreWasmSync, RitoPaperTurn, RitoReaderSession, RitoTurnController, RitoTurnMotion } from './rito_wasm.js';",
     ...runtimeExports,
+    engineFileExport(engine.size),
     '',
   ].join('\n'),
 );
@@ -63,6 +67,7 @@ await writeFile(
   [
     "export { default as initRitoCoreWasm, initSync as initRitoCoreWasmSync, RitoPaperTurn, RitoReaderSession, RitoTurnController, RitoTurnMotion } from './rito_wasm.js';",
     "export type { InitInput } from './rito_wasm.js';",
+    ENGINE_FILE_DECLARATION,
     declarations,
     '',
   ].join('\n'),

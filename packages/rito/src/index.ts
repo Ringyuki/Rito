@@ -7,6 +7,8 @@ export {
   preloadReaderRuntime,
 } from './reader';
 export type {
+  PreloadReaderRuntimeOptions,
+  ReaderRuntimeProgress,
   ChapterRange,
   FootnoteEntry,
   FootnoteKind,

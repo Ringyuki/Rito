@@ -96,7 +96,9 @@ const SESSION_READER_LINE_BUDGET = 2952;
 // `configure`, the numbers a paper turn moves by.
 // +180 lines (2026-11-21): `loadedTurnController` and `TurnController`, the
 // page turns of a reader decided by the engine, which the kit carries out.
-const READER_PUBLIC_CONTRACT_LINE_BUDGET = 1424;
+// +33 lines (2026-12-29): `preloadReaderRuntime` loads the engine too and says
+// how far its download is (`ReaderRuntimeProgress`).
+const READER_PUBLIC_CONTRACT_LINE_BUDGET = 1457;
 
 function walkTs(root: string): string[] {
   const out: string[] = [];

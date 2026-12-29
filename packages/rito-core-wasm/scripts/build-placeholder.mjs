@@ -1,6 +1,8 @@
 import { copyFile, mkdir, writeFile } from 'node:fs/promises';
 
 import {
+  ENGINE_FILE_DECLARATION,
+  engineFileExport,
   readerSessionRuntimeExports,
   runtimeModules,
   sharedDeclarations,
@@ -27,6 +29,7 @@ await writeFile(
   new URL('index.mjs', dist),
   [
     ...runtimeExports,
+    engineFileExport(0),
     '',
     'export async function initRitoCoreWasm() {',
     `  throw new Error(${JSON.stringify(UNAVAILABLE)});`,
@@ -66,7 +69,8 @@ await writeFile(
   new URL('index.d.mts', dist),
   [
     declarations,
-    "export declare const initRitoCoreWasm: RitoReaderSessionWorkerHandlerDependencies['initRitoCoreWasm'];",
+    ENGINE_FILE_DECLARATION,
+    'export declare function initRitoCoreWasm(options?: { module_or_path?: unknown }): Promise<unknown>;',
     "export declare const RitoReaderSession: RitoReaderSessionWorkerHandlerDependencies['RitoReaderSession'];",
     'export declare const RitoPaperTurn: RitoPaperTurnClass;',
     'export declare const RitoTurnMotion: RitoTurnMotionClass;',

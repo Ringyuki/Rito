@@ -297,3 +297,20 @@ export type ReaderSearchSourceResolution =
   | { readonly status: 'unavailable'; readonly reason: 'sourceUnavailable' };
 
 export type { ReaderGlTarget } from '../bindings/browser/gl-pen/target';
+
+/** How much of the reader's engine has been downloaded. */
+export interface ReaderRuntimeProgress {
+  /** Bytes of the engine's file received so far, uncompressed. */
+  readonly loaded: number;
+  /** The bytes the whole file holds. */
+  readonly total: number;
+}
+
+export interface PreloadReaderRuntimeOptions {
+  /**
+   * Hears each part of the engine as it arrives. A download that breaks is
+   * started over, and `loaded` with it. Not called for an engine that is
+   * loaded already.
+   */
+  readonly onProgress?: ((progress: ReaderRuntimeProgress) => void) | undefined;
+}

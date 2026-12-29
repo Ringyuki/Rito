@@ -14,7 +14,6 @@ const engines: FakeEngine[] = [];
 
 // The engine itself is the wasm runtime's; here it echoes what it is sent.
 vi.mock('@ritojs/core-wasm', () => ({
-  initRitoCoreWasm: () => Promise.resolve(),
   RitoReaderSession: {},
   createRitoCoreWasmReaderSessionWorkerHandler: (
     scope: FakeEngine['scope'],
@@ -31,6 +30,10 @@ vi.mock('@ritojs/core-wasm', () => ({
     engines.push(engine);
     return { close: engine.close };
   },
+}));
+
+vi.mock('../../src/bindings/browser/engine-module', () => ({
+  engineModuleReady: () => Promise.resolve(),
 }));
 
 const { createInThreadReaderSessionWorker } =

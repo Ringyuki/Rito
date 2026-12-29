@@ -49,6 +49,8 @@ export type {
   LayoutConfigInput,
   LogLevel,
   PackageMetadata,
+  PreloadReaderRuntimeOptions,
+  ReaderRuntimeProgress,
   Rect,
   ReaderDocumentSourceSpan,
   ReaderDocumentSourceSpanEndpoint,
